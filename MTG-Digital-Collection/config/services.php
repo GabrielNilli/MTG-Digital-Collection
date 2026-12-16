@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'scryfall' => [
+        'base_url'   => 'https://api.scryfall.com',
+        'user_agent' => env('SCRYFALL_USER_AGENT', 'MTGDitalCollection/0.1'),
+    ],
+
 ];
