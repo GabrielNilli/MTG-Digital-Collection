@@ -1,6 +1,11 @@
-import { Head } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
-import { dashboard } from '@/routes';
+import { Head } from "@inertiajs/react";
+import { PlaceholderPattern } from "@/components/ui/placeholder-pattern";
+import { type BreadcrumbItem } from "@/types";
+import { dashboard } from "@/routes";
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: "Dashboard", href: dashboard().url },
+];
 
 export default function Dashboard() {
     return (
@@ -25,12 +30,3 @@ export default function Dashboard() {
         </>
     );
 }
-
-Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
-};
