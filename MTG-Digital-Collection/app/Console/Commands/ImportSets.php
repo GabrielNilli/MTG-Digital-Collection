@@ -6,80 +6,90 @@ use App\Models\Set;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
-#[Signature('sets:import')]
+#[Signature('sets:import
+            {--with-digital : Importa anche i set solo digitali (Arena, MTGO)}
+            {--icons : Scarica le icone SVG in storage/app/public/sets}')]
 #[Description('Importa o aggiorna tutti i set da Scryfall')]
 class ImportSets extends Command
 {
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+
+    public function handle(): int
     {
-        $sets = Http::withHeaders(
-            [
-                'User-Agent' => config('services.scryfall.user_agent'),
-                'Accept'     => 'application/json',
-            ]
-        )
+        $this->info('Scarico i set da Scryfall...');
+
+        $sets = Http::withHeaders([
+            'User-Agent' => config('services.scryfall.user_agent'),
+            'Accept'     => 'application/json',
+        ])
             ->timeout(30)
             ->get(config('services.scryfall.base_url') . '/sets')
             ->throw()
             ->json('data');
 
-        $sets = array_filter($sets, fn($s) => ! ($s['digital'] ?? false));
+        if (! $this->option('with-digital')) {
+            $sets = array_filter($sets, fn(array $s) => ! ($s['digital'] ?? false));
+        }
 
-        $rows = array_map(fn($set) => [
-            'id'              => $set['id'],
-            'code'            => $set['code'],
-            'parent_set_code' => $set['parent_set_code'] ?? null,
-            'mtgo_code'       => $set['mtgo_code'] ?? null,
-            'arena_code'      => $set['arena_code'] ?? null,
-            'tcgplayer_id'    => $set['tcgplayer_id'] ?? null,
-            'name'            => $set['name'],
-            'released_at'     => $set['released_at'] ?? null,
-            'set_type'        => $set['set_type'],
-            'card_count'      => $set['card_count'] ?? 0,
-            'digital'         => $set['digital'] ?? false,
-            'nonfoil_only'    => $set['nonfoil_only'] ?? false,
-            'foil_only'       => $set['foil_only'] ?? false,
-            'icon_svg_uri'    => $set['icon_svg_uri'] ?? null,
+        $rows = array_map(fn(array $s) => [
+            'id'              => $s['id'],
+            'code'            => $s['code'],
+            'parent_set_code' => $s['parent_set_code'] ?? null,
+            'mtgo_code'       => $s['mtgo_code'] ?? null,
+            'arena_code'      => $s['arena_code'] ?? null,
+            'tcgplayer_id'    => $s['tcgplayer_id'] ?? null,
+            'name'            => $s['name'],
+            'set_type'        => $s['set_type'],
+            'released_at'     => $s['released_at'] ?? null,
+            'card_count'      => $s['card_count'] ?? 0,
+            'uri'             => $s['uri'] ?? null,
+            'scryfall_uri'    => $s['scryfall_uri'] ?? null,
+            'search_uri'      => $s['search_uri'] ?? null,
+            'icon_svg_uri'    => $s['icon_svg_uri'] ?? null,
+            'digital'         => $s['digital'] ?? false,
+            'nonfoil_only'    => $s['nonfoil_only'] ?? false,
+            'foil_only'       => $s['foil_only'] ?? false,
         ], array_values($sets));
 
         $updateColumns = array_diff(array_keys($rows[0]), ['id']);
-        $affected = 0;
 
         foreach (array_chunk($rows, 200) as $chunk) {
-            $affected += Set::upsert($chunk, ['id'], $updateColumns);
+            Set::upsert($chunk, ['id'], $updateColumns);
         }
 
-        $this->info("Righe preparate: " . count($rows));
-        $this->info("Righe scritte: {$affected}");
-        $this->info("Set nel DB: " . Set::count());
-        $this->info("DB: " . config('database.default') . ' → ' . DB::connection()->getDatabaseName());
+        $this->info('Set salvati: ' . count($rows));
 
-        $this->info('Set Salvati: ' . count($rows));
+        if ($this->option('icons')) {
+            $this->downloadIcons($rows);
+        }
+
         return self::SUCCESS;
     }
+
+    private function downloadIcons(array $rows): void
+    {
+        $disk = Storage::disk('public');
+        $bar  = $this->output->createProgressBar(count($rows));
+
+        foreach ($rows as $row) {
+            $path = "sets/{$row['code']}.svg";
+
+            if ($row['icon_svg_uri'] && ! $disk->exists($path)) {
+                $svg = Http::withHeaders(['User-Agent' => config('services.scryfall.user_agent')])
+                    ->get($row['icon_svg_uri']);
+
+                if ($svg->successful()) {
+                    $disk->put($path, $svg->body());
+                }
+            }
+
+            $bar->advance();
+        }
+
+        $bar->finish();
+        $this->newLine();
+        $this->info('Icone pronte in storage/app/public/sets');
+    }
 }
-
-
-//  "object" => "set"
-//   "id" => "1c75c20b-221e-47c5-83be-f3be4c15087d"
-//   "code" => "mdd"
-//   "mtgo_code" => "mdd"
-//   "arena_code" => "mdd"
-//   "tcgplayer_id" => 24909
-//   "name" => "Marvel: Darkhold Destiny"
-//   "uri" => "https://api.scryfall.com/sets/1c75c20b-221e-47c5-83be-f3be4c15087d"
-//   "scryfall_uri" => "https://scryfall.com/sets/mdd"
-//   "search_uri" => "https://api.scryfall.com/cards/search?include_extras=true&include_variations=true&order=set&q=e%3Amdd&unique=prints"
-//   "released_at" => "2027-04-09"
-//   "set_type" => "expansion"
-//   "card_count" => 12
-//   "digital" => false
-//   "nonfoil_only" => false
-//   "foil_only" => false
-//   "icon_svg_uri" => "https://svgs.scryfall.io/sets/mdd.svg?1797224400"

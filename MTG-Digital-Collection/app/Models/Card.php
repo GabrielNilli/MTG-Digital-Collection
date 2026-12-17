@@ -156,7 +156,7 @@ class Card extends Model
             'variation'      => $data['variation'] ?? false,
 
             'set_id'         => $data['set_id'] ?? null,
-            'set_code'       => $data['set'] ?? null,        // su Scryfall il campo si chiama 'set'
+            'set_code'       => $data['set'] ?? null,
             'set_name'       => $data['set_name'] ?? null,
             'set_type'       => $data['set_type'] ?? null,
 

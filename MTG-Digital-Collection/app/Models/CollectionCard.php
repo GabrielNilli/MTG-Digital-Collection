@@ -14,6 +14,33 @@ class CollectionCard extends Model
 {
     protected $table = 'collection_card';
 
+    public const LANGUAGES = [
+        'en'  => 'Inglese',
+        'it'  => 'Italiano',
+        'fr'  => 'Francese',
+        'de'  => 'Tedesco',
+        'es'  => 'Spagnolo',
+        'pt'  => 'Portoghese',
+        'ja'  => 'Giapponese',
+        'ko'  => 'Coreano',
+        'ru'  => 'Russo',
+        'zhs' => 'Cinese semplificato',
+        'zht' => 'Cinese tradizionale',
+        'ph'  => 'Phyrexiano',
+    ];
+
+    public const CONDITIONS = [
+        'MT' => 'Mint',
+        'NM' => 'Near Mint',
+        'EX' => 'Excellent',
+        'GD' => 'Good',
+        'LP' => 'Light Played',
+        'PL' => 'Played',
+        'PO' => 'Poor',
+    ];
+
+    public const FINISHES = ['nonfoil', 'foil', 'etched'];
+
     protected $fillable = [
         'collection_id',
         'card_id',
