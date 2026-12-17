@@ -1,0 +1,29 @@
+// Mirrors App\Support\CardSummary::fromScryfall()
+export type CardFinish = 'nonfoil' | 'foil' | 'etched' | 'glossy';
+
+export type CardRarity = 'common' | 'uncommon' | 'rare' | 'mythic' | 'special' | 'bonus';
+
+export type CardSummary = {
+    id: string;
+    oracle_id: string | null;
+    name: string;
+    mana_cost: string | null;
+    type_line: string | null;
+    rarity: CardRarity | null;
+    lang: string;
+    released_at: string | null;
+    finishes: CardFinish[];
+
+    set_code: string | null;
+    set_name: string | null;
+    set_icon: string | null;
+    collector_number: string | null;
+
+    image_small: string | null;
+    image_normal: string | null;
+    has_back_face: boolean;
+    image_back_normal: string | null;
+
+    price_eur: string | null;
+    price_eur_foil: string | null;
+};

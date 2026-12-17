@@ -17,9 +17,12 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (! User::where('email', 'dev@mail.com')->exists()) {
+            User::factory()->create([
+                'name' => 'Dev',
+                'email' => 'dev@mail.com',
+                'password' => 'password',
+            ]);
+        }
     }
 }

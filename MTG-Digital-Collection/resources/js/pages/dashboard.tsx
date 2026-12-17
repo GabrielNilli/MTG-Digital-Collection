@@ -1,13 +1,25 @@
+// =================================
+//  IMPORTS
+// =================================
 import { Head } from "@inertiajs/react";
 import { PlaceholderPattern } from "@/components/ui/placeholder-pattern";
 import { type BreadcrumbItem } from "@/types";
 import { dashboard } from "@/routes";
 
+// =================================
+//  BREADCRUMBS
+// =================================
 const breadcrumbs: BreadcrumbItem[] = [
     { title: "Dashboard", href: dashboard().url },
 ];
 
+// =================================
+//  EXPORT
+// =================================
 export default function Dashboard() {
+    // =================================
+    //  RENDER
+    // =================================
     return (
         <>
             <Head title="Dashboard" />
