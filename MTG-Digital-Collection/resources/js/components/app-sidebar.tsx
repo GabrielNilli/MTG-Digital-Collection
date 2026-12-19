@@ -1,43 +1,54 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
-import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
-import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
+// =================================
+//  IMPORTS
+// =================================
+import { Link } from "@inertiajs/react";
+import { House, BookOpenText, PlayingCards, Search } from "lucide-react";
+import AppLogo from "@/components/app-logo";
+import { NavMain } from "@/components/nav-main";
 import {
     Sidebar,
     SidebarContent,
-    SidebarFooter,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-} from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+} from "@/components/ui/sidebar";
+import { binders, collections, dashboard, search } from "@/routes";
+import type { NavItem } from "@/types";
 
+// =================================
+//  CONSTS
+// =================================
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
+        title: "Home",
         href: dashboard(),
-        icon: LayoutGrid,
+        icon: House,
+    },
+    {
+        title: "Collections",
+        href: collections(),
+        icon: PlayingCards,
+    },
+    {
+        title: "Binders",
+        href: binders(),
+        icon: BookOpenText,
+    },
+    {
+        title: "Search",
+        href: search(),
+        icon: Search,
     },
 ];
 
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
-
+// =================================
+//  COMPONENT
+// =================================
 export function AppSidebar() {
+    // =================================
+    //  RENDER
+    // =================================
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -55,11 +66,6 @@ export function AppSidebar() {
             <SidebarContent>
                 <NavMain items={mainNavItems} />
             </SidebarContent>
-
-            <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
-                <NavUser />
-            </SidebarFooter>
         </Sidebar>
     );
 }
