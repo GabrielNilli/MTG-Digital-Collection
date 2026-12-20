@@ -1,16 +1,7 @@
 // =================================
 //  IMPORTS
 // =================================
-import { Head } from "@inertiajs/react";
-import { type BreadcrumbItem } from "@/types";
-import { collections } from "@/routes";
-
-// =================================
-//  BREADCRUMBS
-// =================================
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: "Collections", href: collections().url },
-];
+import Header from "../components/general/Header";
 
 // =================================
 //  EXPORT
@@ -21,10 +12,7 @@ export default function CollectionsIndex() {
     // =================================
     return (
         <>
-            <Head title="Collections" />
-            <div className="flex flex-col gap-4 p-4">
-                <h1 className="text-xl font-semibold">Collections</h1>
-            </div>
+            <Header page="collections" />
         </>
     );
 }

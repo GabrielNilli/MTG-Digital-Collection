@@ -1,10 +1,9 @@
 // =================================
 //  IMPORTS
 // =================================
-import { search } from "@/routes";
-import { type BreadcrumbItem, type CardSummary } from "@/types";
-import { Head } from "@inertiajs/react";
+import { type CardSummary } from "@/types";
 
+import Header from "../components/general/Header";
 // =================================
 //  TYPES
 // =================================
@@ -18,28 +17,15 @@ type Props = {
 };
 
 // =================================
-//  BREADCRUMBS
-// =================================
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: "Ricerca", href: search().url },
-];
-
-// =================================
 //  EXPORT
 // =================================
-export default function SearchIndex({ query, cards, total, error }: Props) {
+export default function SearchIndex() {
     // =================================
     //  RENDER
     // =================================
     return (
         <>
-            <Head title="Ricerca" />
-            <div className="flex flex-col gap-4 p-4">
-                <p>
-                    {total} risultati per “{query}”
-                </p>
-                {/* qui: campo di ricerca e griglia */}
-            </div>
+            <Header page="search" />
         </>
     );
 }
