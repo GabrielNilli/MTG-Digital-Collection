@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Set;
+use App\Models\Card;
 
 final class CardSummary
 {
@@ -15,6 +16,29 @@ final class CardSummary
             ->all();
 
         return array_map(fn(array $card) => self::fromScryfall($card, $icons), $cards);
+    }
+
+    public static function fromModel(Card $card): array
+    {
+        return self::fromScryfall([
+            ...$card->only([
+                'id',
+                'oracle_id',
+                'name',
+                'mana_cost',
+                'type_line',
+                'rarity',
+                'lang',
+                'finishes',
+                'set_name',
+                'collector_number',
+                'image_uris',
+                'card_faces',
+                'prices',
+            ]),
+            'set'         => $card->set_code,
+            'released_at' => $card->released_at?->toDateString(),
+        ]);
     }
 
     public static function fromScryfall(array $card, array $setIcons = []): array

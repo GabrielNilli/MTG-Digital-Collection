@@ -1,7 +1,26 @@
 // Mirrors App\Support\CardSummary::fromScryfall()
-export type CardFinish = 'nonfoil' | 'foil' | 'etched' | 'glossy';
+export type CardFinish = "nonfoil" | "foil" | "etched" | "glossy";
 
-export type CardRarity = 'common' | 'uncommon' | 'rare' | 'mythic' | 'special' | 'bonus';
+export type CardRarity =
+    | "common"
+    | "uncommon"
+    | "rare"
+    | "mythic"
+    | "special"
+    | "bonus";
+
+export type CardFilters = {
+    set: string;
+    colors: string;
+    cost: string;
+    rarity: string;
+    type: string;
+};
+
+export type SetOption = {
+    code: string;
+    name: string;
+};
 
 export type CardSummary = {
     id: string;

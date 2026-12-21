@@ -70,6 +70,11 @@ class Card extends Model
         return Attribute::get(fn() => $this->image('small'));
     }
 
+    protected function imageArt(): Attribute
+    {
+        return Attribute::get(fn() => $this->image('art_crop'));
+    }
+
     private function image(string $size): ?string
     {
         return $this->image_uris[$size]

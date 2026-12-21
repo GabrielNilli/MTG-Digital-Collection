@@ -8,4 +8,4 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('set.imports')->weeklyOn(1, '4:00');
+Schedule::command('sets:import')->weeklyOn(1, '4:00');

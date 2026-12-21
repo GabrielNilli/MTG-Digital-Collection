@@ -9,6 +9,8 @@ use App\Services\Scryfall;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Illuminate\Http\Request;
 
 class CollectionCardController extends Controller
 {
@@ -61,6 +63,53 @@ class CollectionCardController extends Controller
             return $item;
         });
 
-        return back()->with('success', "{$card->name} aggiunta: ora ne hai {$item->quantity}.");
+        Inertia::flash('toast', [
+            'type'    => 'success',
+            'message' => "{$card->name} aggiunta: ora ne hai {$item->quantity}.",
+        ]);
+
+        return back();
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+        ]);
+
+        $this->findItem($request, $id)->update($data);
+
+        return back();
+    }
+
+    public function destroy(Request $request, int $id): RedirectResponse
+    {
+        $item = $this->findItem($request, $id);
+        $item->delete();
+
+        Inertia::flash('toast', [
+            'type'    => 'success',
+            'message' => "{$item->card->name} tolta dalla collezione.",
+        ]);
+
+        return back();
+    }
+
+    public function cover(Request $request, int $id): RedirectResponse
+    {
+        $item = $this->findItem($request, $id);
+
+        $item->collection->update(['cover_image' => $item->card->image_art]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Copertina aggiornata.']);
+
+        return back();
+    }
+
+    /** Only among the user's own cards: anything else is a 404. */
+    private function findItem(Request $request, int $id): CollectionCard
+    {
+        return CollectionCard::whereRelation('collection', 'user_id', $request->user()->id)
+            ->findOrFail($id);
     }
 }
