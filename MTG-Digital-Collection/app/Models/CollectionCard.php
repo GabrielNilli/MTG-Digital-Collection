@@ -49,12 +49,14 @@ class CollectionCard extends Model
         'finish',
         'quantity',
         'notes',
+        'is_owned'
     ];
 
     protected function casts(): array
     {
         return [
             'quantity' => 'integer',
+            'is_owned' => 'boolean',
         ];
     }
 

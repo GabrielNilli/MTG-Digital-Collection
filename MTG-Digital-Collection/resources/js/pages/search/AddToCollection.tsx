@@ -9,36 +9,7 @@ import { Input } from "@/components/ui/input";
 import { store } from "@/routes/collections/cards";
 import { type CardSummary } from "@/types";
 
-// =================================
-//  CONFIG
-// =================================
-const CONDITIONS = {
-    MT: "Mint",
-    NM: "Near Mint",
-    EX: "Excellent",
-    GD: "Good",
-    LP: "Light Played",
-    PL: "Played",
-    PO: "Poor",
-};
-
-const LANGUAGES = {
-    en: "English",
-    it: "Italian",
-    fr: "French",
-    de: "German",
-    es: "Spanish",
-    pt: "Portuguese",
-    ja: "Japanese",
-    ko: "Korean",
-    ru: "Russian",
-    zhs: "Simplified Chinese",
-    zht: "Traditional Chinese",
-    ph: "Phyrexian",
-};
-
-const SELECT_CLASS =
-    "h-9 min-w-0 cursor-pointer rounded-md border border-input bg-background px-2 text-sm text-foreground";
+import { CONDITIONS, LANGUAGES, SELECT_CLASS } from "./options";
 
 // =================================
 //  TYPES
@@ -143,6 +114,16 @@ export default function AddToCollection({ card }: AddToCollectionProps) {
                         defaultValue={1}
                         required
                     />
+
+                    <label className="col-span-2 flex cursor-pointer items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            name="is_owned"
+                            value="1"
+                            defaultChecked
+                        />
+                        I own this card
+                    </label>
 
                     <Button
                         type="submit"

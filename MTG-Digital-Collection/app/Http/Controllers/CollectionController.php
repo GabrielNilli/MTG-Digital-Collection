@@ -53,6 +53,7 @@ class CollectionController extends Controller
             'items'      => $items->getCollection()->map(fn(CollectionCard $item) => [
                 'id'        => $item->id,
                 'quantity'  => $item->quantity,
+                'is_owned'  => $item->is_owned,
                 'finish'    => $item->finish,
                 'condition' => $item->condition,
                 'language'  => $item->language,
@@ -60,6 +61,10 @@ class CollectionController extends Controller
             ]),
             'page'     => $items->currentPage(),
             'lastPage' => $items->lastPage(),
+            'collections' => $request->user()->collections()
+                ->orderByRaw('id = ? desc', [$collection->id])
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ]);
     }
 

@@ -74,7 +74,7 @@ export default function CollectionsIndex({ collections }: Props) {
 
                 {collections.length === 0 && <p>No collections yet.</p>}
 
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid gap-4 lg:grid-cols-6 md:grid-cols-4">
                     {collections.map((collection) => (
                         <Link
                             key={collection.id}

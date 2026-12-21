@@ -7,6 +7,7 @@ import Header from "../components/general/Header";
 import CardList from "./CardList";
 import Pagination from "./Pagination";
 import Filters from "./Filters";
+import Cart from "./Cart";
 
 // =================================
 //  TYPES
@@ -49,14 +50,19 @@ export default function SearchIndex({
         <>
             <Header page="search" query={query} />
             <Filters filters={filters} sets={sets} />
-            {hasSearch && (
-                <CardList
-                    query={query}
-                    total={total}
-                    error={error}
-                    cards={cards}
-                />
-            )}
+            <div className="flex items-start">
+                <div className="@container min-w-0 flex-1 pb-24">
+                    {hasSearch && (
+                        <CardList
+                            query={query}
+                            total={total}
+                            error={error}
+                            cards={cards}
+                        />
+                    )}
+                </div>
+                <Cart />
+            </div>
             <Pagination page={page} lastPage={lastPage} />
         </>
     );

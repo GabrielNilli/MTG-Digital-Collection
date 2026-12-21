@@ -55,4 +55,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('collections/cards/{id}/cover', [CollectionCardController::class, 'cover'])
         ->whereNumber('id')
         ->name('collections.cards.cover');
+
+    Route::put('collections/cards/{id}/version', [CollectionCardController::class, 'version'])
+        ->whereNumber('id')
+        ->name('collections.cards.version');
+
+    Route::put('collections/cards/{id}/owned', [CollectionCardController::class, 'owned'])
+        ->whereNumber('id')
+        ->name('collections.cards.owned');
+
+    Route::post('collections/cards/bulk', [CollectionCardController::class, 'bulk'])
+        ->name('collections.cards.bulk');
 });

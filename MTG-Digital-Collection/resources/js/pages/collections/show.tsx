@@ -2,12 +2,18 @@
 //  IMPORTS
 // =================================
 import { Link, router } from "@inertiajs/react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { collections } from "@/routes";
 import { destroy } from "@/routes/collections";
-import { type CollectionItem, type CollectionSummary } from "@/types";
+import {
+    type CardSummary,
+    type CollectionItem,
+    type CollectionSummary,
+} from "@/types";
 
+import CardDialog from "../search/CardDialog";
 import Pagination from "../search/Pagination";
 import CollectionIcon from "./CollectionIcon";
 import EditCollection from "./EditCollection";
@@ -33,6 +39,12 @@ export default function CollectionShow({
     lastPage,
 }: Props) {
     // =================================
+    //  CONSTS
+    // =================================
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const selected = items.find((item) => item.id === selectedId);
+
+    // =================================
     //  FUNCTIONS
     // =================================
     function deleteCollection() {
@@ -52,14 +64,6 @@ export default function CollectionShow({
                 <Link href={collections()} className="text-sm underline">
                     Back to collections
                 </Link>
-
-                {collection.cover_image && (
-                    <img
-                        src={collection.cover_image}
-                        alt=""
-                        className="mt-4 h-48 w-full rounded-lg object-cover"
-                    />
-                )}
 
                 <div className="mt-4 flex items-center gap-2">
                     <CollectionIcon
@@ -95,12 +99,25 @@ export default function CollectionShow({
 
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6">
                     {items.map((item) => (
-                        <ItemCard key={item.id} item={item} />
+                        <ItemCard
+                            key={item.id}
+                            item={item}
+                            onOpen={() => setSelectedId(item.id)}
+                        />
                     ))}
                 </div>
             </div>
 
             <Pagination page={page} lastPage={lastPage} />
+
+            {selected && (
+                <CardDialog
+                    key={selected.id}
+                    card={selected.card}
+                    itemId={selected.id}
+                    onClose={() => setSelectedId(null)}
+                />
+            )}
         </>
     );
 }

@@ -18,4 +18,5 @@ export type CollectionItem = {
     condition: string;
     language: string;
     card: CardSummary;
+    is_owned: boolean;
 };
