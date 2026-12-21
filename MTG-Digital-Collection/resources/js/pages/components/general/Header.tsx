@@ -12,25 +12,29 @@ const HEADER_CONFIG: any = {
     home: {
         title: "HOME TITLE",
         text: "HOME TEXT",
+        search: "",
     },
     collections: {
-        title: "COLL TITLE",
-        text: "COLL TEXT",
+        title: "Collections",
+        text: "Look into your collections",
+        search: "",
     },
     binders: {
-        title: "BIND TITLE",
-        text: "BIND TEXT",
+        title: "Binders",
+        text: "Organize your binders",
+        search: "",
     },
     search: {
-        title: "SEARCH TITLE",
-        text: "SEARCH TEXT",
+        title: "Search",
+        text: "Search a card name, a set or more...",
+        search: "",
     },
 };
 
 // =================================
 //  EXPORT
 // =================================
-export default function Header({ page = "home" }) {
+export default function Header({ page = "home", query = "" }) {
     // =================================
     //  CONSTS
     // =================================
@@ -43,29 +47,9 @@ export default function Header({ page = "home" }) {
         <div className="banner">
             <h1>{CONFIG.title}</h1>
             <h2>{CONFIG.text}</h2>
-            <SearchBar />
+            <SearchBar key={query} initialQuery={query} />
 
             <Separator />
         </div>
     );
 }
-
-// home
-// - titolo Home
-// - sottotitolo
-// - searchbar
-
-// collections
-// - titolo collections
-// - sottotitolo
-// - searchbar
-
-// binders
-// - titolo binders
-// - sottotitolo
-// - searchbar
-
-// search
-// - titolo search
-// - sottotitolo
-// - searchbar

@@ -2,7 +2,13 @@
 //  IMPORTS
 // =================================
 import { Link } from "@inertiajs/react";
-import { House, BookOpenText, PlayingCards, Search } from "lucide-react";
+import {
+    House,
+    BookOpenText,
+    PlayingCards,
+    Search,
+    Settings,
+} from "lucide-react";
 import AppLogo from "@/components/app-logo";
 import { NavMain } from "@/components/nav-main";
 import {
@@ -14,6 +20,7 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { binders, collections, dashboard, search } from "@/routes";
+import { edit as editProfile } from "@/routes/profile";
 import type { NavItem } from "@/types";
 
 // =================================
@@ -39,6 +46,11 @@ const mainNavItems: NavItem[] = [
         title: "Search",
         href: search(),
         icon: Search,
+    },
+    {
+        title: "Settings",
+        href: editProfile(),
+        icon: Settings,
     },
 ];
 
