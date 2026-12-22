@@ -20,6 +20,8 @@ services:
       - mtg-storage:/app/storage
     depends_on:
       - mtg
+    healthcheck:
+      disable: true
 
 volumes:
   mtg-storage:
