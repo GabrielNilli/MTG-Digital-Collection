@@ -1,4 +1,5 @@
 import type { Auth } from "@/types/auth";
+import type { SidebarShortcuts } from "@/types/navigation";
 
 declare module "react" {
     interface InputHTMLAttributes<T> {
@@ -13,6 +14,7 @@ declare module "@inertiajs/core" {
             auth: Auth;
             sidebarOpen: boolean;
             cardCount: number;
+            shortcuts: SidebarShortcuts | null;
             [key: string]: unknown;
         };
     }

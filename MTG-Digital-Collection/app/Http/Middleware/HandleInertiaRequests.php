@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use App\Models\Binder;
+use App\Models\Collection;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -47,6 +49,32 @@ class HandleInertiaRequests extends Middleware
             'cardCount' => fn() => (int) $request->user()?->collectionCards()
                 ->where('is_owned', true)
                 ->sum('quantity'),
+
+            // Links to each collection and binder, in the empty part of the sidebar
+            'shortcuts' => fn() => $request->user() ? [
+                'collections' => $request->user()->collections()
+                    ->withProgress()
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'icon', 'color'])
+                    ->map(function (Collection $collection) {
+                        $owned = (int) $collection->owned_copies;
+                        $total = $owned + (int) $collection->missing_copies;
+
+                        return [
+                            ...$collection->only(['id', 'name', 'icon', 'color']),
+                            // Rounded down, like the collection pages: 100% only when nothing is missing
+                            'percent' => $total > 0 ? intdiv($owned * 100, $total) : 0,
+                        ];
+                    }),
+                'binders' => $request->user()->binders()
+                    ->withCount('slots')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'color'])
+                    ->map(fn(Binder $binder) => [
+                        ...$binder->only(['id', 'name', 'color']),
+                        'cards' => $binder->slots_count,
+                    ]),
+            ] : null,
         ];
     }
 }

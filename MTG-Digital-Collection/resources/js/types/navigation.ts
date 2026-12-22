@@ -12,3 +12,19 @@ export type NavItem = {
     icon?: LucideIcon | null;
     isActive?: boolean;
 };
+
+export type SidebarShortcuts = {
+    collections: {
+        id: number;
+        name: string;
+        icon: string | null;
+        color: string | null;
+        percent: number;
+    }[];
+    binders: {
+        id: number;
+        name: string;
+        color: string | null;
+        cards: number;
+    }[];
+};

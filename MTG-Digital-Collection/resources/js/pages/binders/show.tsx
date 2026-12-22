@@ -22,6 +22,7 @@ import BinderPage from "./BinderPage";
 import BinderTabs from "./BinderTabs";
 import CardPicker from "./CardPicker";
 import EditBinder from "./EditBinder";
+import ConfirmDialog from "../components/general/ConfirmDialog";
 
 // =================================
 //  TYPES
@@ -113,20 +114,16 @@ export default function BinderShow({
     }
 
     function deleteBinder() {
-        const message = `Delete "${binder.name}"? Its cards stay in your collections.`;
-
-        if (window.confirm(message)) {
-            router.delete(destroy(binder.id));
-        }
+        router.delete(destroy(binder.id));
     }
 
     function renderPage(number: number) {
         if (number < 1 || number > lastPage) {
             return (
-                <div
-                    aria-hidden
-                    className="hidden rounded-md border border-dashed lg:block"
-                />
+                <div aria-hidden className="hidden flex-col lg:flex">
+                    <div className="flex-1 rounded-md border border-dashed" />
+                    <p className="invisible mt-1 font-mono text-xs">Page</p>
+                </div>
             );
         }
 
@@ -184,7 +181,7 @@ export default function BinderShow({
                 <BinderTabs binders={binders} currentId={binder.id} />
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-md border bg-card px-4 py-3">
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-60">
                         <h2 className="truncate font-medium">{binder.name}</h2>
                         {binder.description && (
                             <p className="line-clamp-2 text-xs whitespace-pre-line text-muted-foreground">
@@ -204,15 +201,20 @@ export default function BinderShow({
 
                     <div className="flex items-center gap-2">
                         <EditBinder binder={binder} />
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 cursor-pointer text-destructive"
-                            aria-label="Delete binder"
-                            onClick={deleteBinder}
+                        <ConfirmDialog
+                            title={`Delete "${binder.name}"?`}
+                            description="Its cards stay in your collections: only their place in this binder is lost."
+                            onConfirm={deleteBinder}
                         >
-                            <Trash2 />
-                        </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 cursor-pointer text-destructive"
+                                aria-label="Delete binder"
+                            >
+                                <Trash2 />
+                            </Button>
+                        </ConfirmDialog>
                     </div>
 
                     <nav

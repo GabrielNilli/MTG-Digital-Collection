@@ -26,7 +26,7 @@ type PageProps = {
 //  EXPORT
 // =================================
 export default function Cart() {
-    // =================================
+    // =================================firstOrCreate(['name' => Collection::DEFAULT_NAME])
     //  CONSTS
     // =================================
     const { collections, binders } = usePage<PageProps>().props;
@@ -199,8 +199,8 @@ export default function Cart() {
                                 </select>
                             ) : (
                                 <p className="col-span-2 text-sm text-muted-foreground">
-                                    A first collection called "Principale" will
-                                    be created.
+                                    A first collection called "Main" will be
+                                    created.
                                 </p>
                             )}
 

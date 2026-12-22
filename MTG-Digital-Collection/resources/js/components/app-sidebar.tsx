@@ -13,10 +13,13 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from "@/components/ui/sidebar";
 import { binders, collections, dashboard, search } from "@/routes";
 import type { NavItem } from "@/types";
 import { NavUser } from "@/components/nav-user";
+
+import { NavShortcuts } from "@/components/nav-shortcuts";
 
 // =================================
 //  CONSTS
@@ -49,6 +52,11 @@ const mainNavItems: NavItem[] = [
 // =================================
 export function AppSidebar() {
     // =================================
+    //  CONSTS
+    // =================================
+    const { isMobile } = useSidebar();
+
+    // =================================
     //  RENDER
     // =================================
     return (
@@ -66,11 +74,14 @@ export function AppSidebar() {
             </SidebarHeader>
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                <NavShortcuts />{" "}
             </SidebarContent>
 
-            <SidebarFooter className="border-t">
-                <NavUser />
-            </SidebarFooter>
+            {!isMobile && (
+                <SidebarFooter className="border-t">
+                    <NavUser />
+                </SidebarFooter>
+            )}
         </Sidebar>
     );
 }

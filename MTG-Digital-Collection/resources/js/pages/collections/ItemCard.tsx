@@ -13,6 +13,8 @@ import { show as cardShow } from "@/routes/cards";
 import { cover, destroy, owned, update } from "@/routes/collections/cards";
 import { type CollectionItem } from "@/types";
 
+import ConfirmDialog from "../components/general/ConfirmDialog";
+
 // =================================
 //  TYPES
 // =================================
@@ -50,8 +52,6 @@ export default function ItemCard({ item }: ItemCardProps) {
     }
 
     function remove() {
-        if (!window.confirm(`Remove ${card.name}?`)) return;
-
         router.delete(destroy(item.id), options);
     }
 
@@ -186,12 +186,22 @@ export default function ItemCard({ item }: ItemCardProps) {
                     variant={item.is_owned ? "secondary" : "outline"}
                     size="sm"
                     className="h-7 flex-1 cursor-pointer"
-                    aria-pressed={item.is_owned}
+                    title={item.is_owned ? "Mark as missing" : undefined}
+                    aria-label={
+                        item.is_owned
+                            ? `${card.name} is owned: mark as missing`
+                            : `Mark ${card.name} as found`
+                    }
                     disabled={processing}
                     onClick={toggleOwned}
                 >
-                    {item.is_owned && <Check />}
-                    Owned
+                    {item.is_owned ? (
+                        <>
+                            <Check /> Owned
+                        </>
+                    ) : (
+                        "Mark as found"
+                    )}
                 </Button>
                 <Button
                     variant="ghost"
@@ -203,16 +213,22 @@ export default function ItemCard({ item }: ItemCardProps) {
                 >
                     <Image />
                 </Button>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 cursor-pointer text-destructive"
-                    aria-label={`Delete ${card.name}`}
-                    disabled={processing}
-                    onClick={remove}
+                <ConfirmDialog
+                    title={`Remove ${card.name}?`}
+                    description={`${item.quantity === 1 ? "This copy is" : `These ${item.quantity} copies are`} removed from the collection, and from any binder.`}
+                    confirmLabel="Remove"
+                    onConfirm={remove}
                 >
-                    <Trash2 />
-                </Button>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 cursor-pointer text-destructive"
+                        aria-label={`Delete ${card.name}`}
+                        disabled={processing}
+                    >
+                        <Trash2 />
+                    </Button>
+                </ConfirmDialog>
             </div>
         </div>
     );

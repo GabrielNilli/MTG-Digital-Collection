@@ -59,7 +59,7 @@ class SearchController extends Controller
                 if (! in_array($e->response->status(), [400, 422])) {
                     throw $e;
                 }
-                $error = $e->response->json('details', 'Ricerca non valida');
+                $error = $e->response->json('details', 'Invalid search');
             }
         }
 

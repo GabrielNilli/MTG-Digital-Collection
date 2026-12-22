@@ -62,10 +62,8 @@ export default function CollectionShow({
     // =================================
     const { owned, missing, total } = collection;
 
-    // Rounded down: 100% only when nothing is missing
     const percent = total > 0 ? Math.floor((owned / total) * 100) : 0;
 
-    // Copies, like the numbers on the collection tiles
     const counts: Record<CollectionFilter, number> = {
         all: total,
         owned,
@@ -88,7 +86,11 @@ export default function CollectionShow({
     // =================================
     return (
         <>
-            <Header page="collections" />
+            <Header
+                page="collections"
+                title={collection.name}
+                text={collection.description}
+            />
 
             <div className="space-y-4 p-4 pb-24">
                 <Link
@@ -126,11 +128,6 @@ export default function CollectionShow({
                                     {collection.name}
                                 </h2>
                             </div>
-                            {collection.description && (
-                                <p className="mt-1 line-clamp-3 text-xs whitespace-pre-line text-muted-foreground">
-                                    {collection.description}
-                                </p>
-                            )}
                             <p className="mt-1 flex flex-wrap gap-x-4 font-mono text-xs text-muted-foreground">
                                 <span
                                     className={
@@ -170,11 +167,7 @@ export default function CollectionShow({
                     </div>
                 </div>
 
-                {/* A link for each tab: the filter goes in the address */}
-                <nav
-                    aria-label="Show"
-                    className="flex gap-4 overflow-x-auto border-b"
-                >
+                <nav aria-label="Show" className="flex gap-4 border-b">
                     {FILTERS.map(({ value, label }) => (
                         <Link
                             key={value}

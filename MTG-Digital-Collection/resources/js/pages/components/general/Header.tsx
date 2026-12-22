@@ -11,6 +11,8 @@ type HeaderPage = "home" | "collections" | "binders" | "search";
 type HeaderProps = {
     page?: HeaderPage;
     query?: string;
+    title?: string;
+    text?: string | null;
 };
 
 // =================================
@@ -38,22 +40,28 @@ const HEADER_CONFIG: Record<HeaderPage, { title: string; text: string }> = {
 // =================================
 //  EXPORT
 // =================================
-export default function Header({ page = "home", query = "" }: HeaderProps) {
+export default function Header({
+    page = "home",
+    query = "",
+    title,
+    text,
+}: HeaderProps) {
     // =================================
     //  CONSTS
     // =================================
-    const { title, text } = HEADER_CONFIG[page];
-
+    const config = HEADER_CONFIG[page];
     // =================================
     //  RENDER
     // =================================
     return (
         <header className="mx-4 flex flex-col gap-4 border-b pt-6 pb-5 md:flex-row md:items-end md:justify-between">
-            <div>
-                <h1 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-                    {title}
+            <div className="min-w-0">
+                <h1 className="font-serif text-3xl font-semibold tracking-tight break-words md:text-4xl">
+                    {title ?? config.title}
                 </h1>
-                <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+                <p className="mt-1 line-clamp-3 text-sm whitespace-pre-line text-muted-foreground">
+                    {text || config.text}
+                </p>
             </div>
 
             <SearchBar

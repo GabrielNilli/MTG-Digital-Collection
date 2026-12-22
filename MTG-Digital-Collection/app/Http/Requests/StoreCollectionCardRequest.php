@@ -30,8 +30,8 @@ class StoreCollectionCardRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'scryfall_id.required' => 'Nessuna carta selezionata.',
-            'quantity.min'         => 'La quantità deve essere almeno 1.',
+            'scryfall_id.required' => 'No card selected.',
+            'quantity.min'         => 'The quantity must be at least 1.',
         ];
     }
 }

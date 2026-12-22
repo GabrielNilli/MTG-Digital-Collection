@@ -3,17 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCollectionCardRequest;
+use App\Models\Binder;
 use App\Models\Card;
+use App\Models\Collection;
 use App\Models\CollectionCard;
 use App\Services\Scryfall;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Illuminate\Http\Request;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Validation\Rule;
-use App\Models\Binder;
 
 class CollectionCardController extends Controller
 {
@@ -21,30 +22,28 @@ class CollectionCardController extends Controller
     {
         $data = $request->validated();
         $user = $request->user();
-
         $collection = ($data['collection_id'] ?? null)
             ? $user->collections()->findOrFail($data['collection_id'])
-            : $user->collections()->firstOrCreate(['name' => 'Principale']);
+            : $user->collections()->firstOrCreate(['name' => Collection::DEFAULT_NAME]);
 
         $card = $this->findCard($data['scryfall_id'], $scryfall);
-
-        $binder  = $this->findBinder($request, $data['binder_id'] ?? null);
+        $binder = $this->findBinder($request, $data['binder_id'] ?? null);
         $pockets = $this->freePockets($binder, $data['quantity']);
 
         if ($card->finishes && ! in_array($data['finish'], $card->finishes, true)) {
             throw ValidationException::withMessages([
-                'finish' => 'Questa stampa non esiste in versione ' . $data['finish'] . '.',
+                'finish' => "This printing doesn't exist in {$data['finish']}.",
             ]);
         }
 
         $item = DB::transaction(function () use ($collection, $card, $data, $request, $binder, $pockets) {
             $item = CollectionCard::firstOrNew([
                 'collection_id' => $collection->id,
-                'card_id'       => $card->id,
-                'language'      => $data['language'],
-                'condition'     => $data['condition'],
-                'finish'        => $data['finish'],
-                'is_owned'      => $request->boolean('is_owned'),
+                'card_id' => $card->id,
+                'language' => $data['language'],
+                'condition' => $data['condition'],
+                'finish' => $data['finish'],
+                'is_owned' => $request->boolean('is_owned'),
             ]);
 
             $item->quantity = ($item->exists ? $item->quantity : 0) + $data['quantity'];
@@ -63,11 +62,11 @@ class CollectionCardController extends Controller
         });
 
         Inertia::flash('toast', [
-            'type'    => 'success',
+            'type' => 'success',
             'message' => ($item->is_owned
-                ? "{$card->name} aggiunta: ora ne hai {$item->quantity}."
-                : "{$card->name} aggiunta tra le mancanti: {$item->quantity}.")
-                . ($binder ? " Messa nel binder {$binder->name}." : ''),
+                ? "{$card->name} added: you now have {$item->quantity}."
+                : "{$card->name} added to the missing cards: {$item->quantity}.")
+                . ($binder ? " Placed in binder {$binder->name}." : ''),
         ]);
 
         return back();
@@ -77,61 +76,55 @@ class CollectionCardController extends Controller
     public function bulk(Request $request, Scryfall $scryfall): RedirectResponse
     {
         $data = $request->validate([
-            'collection_id'       => ['nullable', 'integer'],
-            'binder_id'           => ['nullable', 'integer'],
-            'language'            => ['required', Rule::in(array_keys(CollectionCard::LANGUAGES))],
-            'condition'           => ['required', Rule::in(array_keys(CollectionCard::CONDITIONS))],
-            'is_owned'            => ['required', 'boolean'],
-            'cards'               => ['required', 'array', 'max:200'],
+            'collection_id' => ['nullable', 'integer'],
+            'binder_id' => ['nullable', 'integer'],
+            'language' => ['required', Rule::in(array_keys(CollectionCard::LANGUAGES))],
+            'condition' => ['required', Rule::in(array_keys(CollectionCard::CONDITIONS))],
+            'is_owned' => ['required', 'boolean'],
+            'cards' => ['required', 'array', 'max:200'],
             'cards.*.scryfall_id' => ['required', 'uuid', 'distinct'],
-            'cards.*.finish'      => ['required', Rule::in(CollectionCard::FINISHES)],
-            'cards.*.quantity'    => ['required', 'integer', 'min:1', 'max:999'],
+            'cards.*.finish' => ['required', Rule::in(CollectionCard::FINISHES)],
+            'cards.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
         ], [
-            'cards.max' => 'Puoi aggiungere al massimo 200 carte diverse alla volta.',
+            'cards.max' => 'You can add up to 200 different cards at a time.',
         ]);
 
         $user = $request->user();
-
         $collection = ($data['collection_id'] ?? null)
             ? $user->collections()->findOrFail($data['collection_id'])
             : null;
-
-        $total   = array_sum(array_column($data['cards'], 'quantity'));
-        $binder  = $this->findBinder($request, $data['binder_id'] ?? null);
+        $total = array_sum(array_column($data['cards'], 'quantity'));
+        $binder = $this->findBinder($request, $data['binder_id'] ?? null);
         $pockets = $this->freePockets($binder, $total);
-
         $cards = $this->findCards(array_column($data['cards'], 'scryfall_id'), $scryfall);
 
         // Check everything first: either all the cards are added, or none
         foreach ($data['cards'] as $row) {
             $card = $cards->get($row['scryfall_id']);
-
             if (! $card) {
                 throw ValidationException::withMessages([
-                    'cards' => 'Una delle carte non è stata trovata su Scryfall.',
+                    'cards' => 'One of the cards was not found on Scryfall.',
                 ]);
             }
-
             if ($card->finishes && ! in_array($row['finish'], $card->finishes, true)) {
                 throw ValidationException::withMessages([
-                    'cards' => "{$card->name} non esiste in versione {$row['finish']}.",
+                    'cards' => "{$card->name} doesn't exist in {$row['finish']} finish.",
                 ]);
             }
         }
 
-        $collection ??= $user->collections()->firstOrCreate(['name' => 'Principale']);
+        $collection ??= $user->collections()->firstOrCreate(['name' => Collection::DEFAULT_NAME]);
 
         DB::transaction(function () use ($collection, $data, $binder, $pockets) {
             foreach ($data['cards'] as $row) {
                 $item = CollectionCard::firstOrNew([
                     'collection_id' => $collection->id,
-                    'card_id'       => $row['scryfall_id'],
-                    'language'      => $data['language'],
-                    'condition'     => $data['condition'],
-                    'finish'        => $row['finish'],
-                    'is_owned'      => $data['is_owned'],
+                    'card_id' => $row['scryfall_id'],
+                    'language' => $data['language'],
+                    'condition' => $data['condition'],
+                    'finish' => $row['finish'],
+                    'is_owned' => $data['is_owned'],
                 ]);
-
                 $item->quantity = ($item->exists ? $item->quantity : 0) + $row['quantity'];
                 $item->save();
 
@@ -143,10 +136,10 @@ class CollectionCardController extends Controller
         });
 
         Inertia::flash('toast', [
-            'type'    => 'success',
+            'type' => 'success',
             'message' => $binder
-                ? "{$total} carte aggiunte a {$collection->name} e messe nel binder {$binder->name}."
-                : "{$total} carte aggiunte a {$collection->name}.",
+                ? "{$total} cards added to {$collection->name} and placed in binder {$binder->name}."
+                : "{$total} cards added to {$collection->name}.",
         ]);
 
         return back();
@@ -172,8 +165,8 @@ class CollectionCardController extends Controller
         $item->delete();
 
         Inertia::flash('toast', [
-            'type'    => 'success',
-            'message' => "{$item->card->name} tolta dalla collezione.",
+            'type' => 'success',
+            'message' => "{$item->card->name} removed from the collection.",
         ]);
 
         return back();
@@ -182,10 +175,12 @@ class CollectionCardController extends Controller
     public function cover(Request $request, int $id): RedirectResponse
     {
         $item = $this->findItem($request, $id);
-
         $item->collection->update(['cover_image' => $item->card->image_art]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Copertina aggiornata.']);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Cover updated.',
+        ]);
 
         return back();
     }
@@ -194,25 +189,24 @@ class CollectionCardController extends Controller
     public function version(Request $request, int $id, Scryfall $scryfall): RedirectResponse
     {
         $data = $request->validate(['scryfall_id' => ['required', 'uuid']]);
-
         $item = $this->findItem($request, $id);
         $card = $this->findCard($data['scryfall_id'], $scryfall);
 
         if ($card->oracle_id !== $item->card->oracle_id) {
             throw ValidationException::withMessages([
-                'scryfall_id' => 'Questa è una carta diversa.',
+                'scryfall_id' => 'This is a different card.',
             ]);
         }
 
         // The new printing may not exist in the same finish
         $finishes = $card->finishes ?: [$item->finish];
-        $finish   = in_array($item->finish, $finishes, true) ? $item->finish : $finishes[0];
+        $finish = in_array($item->finish, $finishes, true) ? $item->finish : $finishes[0];
 
         $this->changeVariant($item, ['card_id' => $card->id, 'finish' => $finish]);
 
         Inertia::flash('toast', [
-            'type'    => 'success',
-            'message' => "Versione aggiornata: {$card->set_name} ({$finish}).",
+            'type' => 'success',
+            'message' => "Version updated: {$card->set_name} ({$finish}).",
         ]);
 
         return back();
@@ -222,7 +216,6 @@ class CollectionCardController extends Controller
     public function owned(Request $request, int $id): RedirectResponse
     {
         $data = $request->validate(['is_owned' => ['required', 'boolean']]);
-
         $this->changeVariant($this->findItem($request, $id), $data);
 
         return back();
@@ -245,15 +238,15 @@ class CollectionCardController extends Controller
 
             if (! $same) {
                 $item->save();
-
                 return;
             }
 
             // Keep notes and binder slots of both rows
             $same->update([
                 'quantity' => $same->quantity + $item->quantity,
-                'notes'    => implode("\n", array_filter([$same->notes, $item->notes])) ?: null,
+                'notes' => implode("\n", array_filter([$same->notes, $item->notes])) ?: null,
             ]);
+
             $item->binderSlots()->update(['collection_card_id' => $same->id]);
             $item->delete();
         });
@@ -276,7 +269,7 @@ class CollectionCardController extends Controller
 
         if (count($pockets) < $copies) {
             throw ValidationException::withMessages([
-                'binder_id' => "Il binder {$binder->name} ha solo " . count($pockets) . ' taschine libere.',
+                'binder_id' => "{$binder->name} has only " . count($pockets) . ' free pockets.',
             ]);
         }
 
@@ -301,7 +294,7 @@ class CollectionCardController extends Controller
 
         if (! $data) {
             throw ValidationException::withMessages([
-                'scryfall_id' => 'Carta non trovata su Scryfall.',
+                'scryfall_id' => 'Card not found on Scryfall.',
             ]);
         }
 

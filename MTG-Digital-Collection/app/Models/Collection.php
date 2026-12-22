@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class Collection extends Model
 {
+    public const DEFAULT_NAME = 'Main';
+
     public const ICONS = [
         'box',
         'star',

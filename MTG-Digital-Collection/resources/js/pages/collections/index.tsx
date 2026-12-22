@@ -74,7 +74,7 @@ export default function CollectionsIndex({
                         <div
                             role="group"
                             aria-label="Show"
-                            className="flex gap-4 overflow-x-auto border-b sm:border-b-0"
+                            className="flex gap-4 border-b sm:border-b-0"
                         >
                             {FILTERS.map(({ value, label }) => (
                                 <button
