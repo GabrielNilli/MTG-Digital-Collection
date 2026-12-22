@@ -1,13 +1,18 @@
 // =================================
 //  IMPORTS
 // =================================
-import { type CardFilters, type CardSummary, type SetOption } from "@/types";
+import {
+    type CardFilters,
+    type CardSort,
+    type CardSummary,
+    type SetOption,
+} from "@/types";
 
 import Header from "../components/general/Header";
 import CardList from "./CardList";
-import Pagination from "./Pagination";
-import Filters from "./Filters";
 import Cart from "./Cart";
+import Filters from "./Filters";
+import Pagination from "./Pagination";
 
 // =================================
 //  TYPES
@@ -20,7 +25,9 @@ type Props = {
     hasMore: boolean;
     error: string | null;
     cards: CardSummary[];
+    owned: Record<string, number>;
     filters: CardFilters;
+    sort: CardSort;
     sets: SetOption[];
 };
 
@@ -34,7 +41,9 @@ export default function SearchIndex({
     total,
     error,
     cards,
+    owned,
     filters,
+    sort,
     sets,
 }: Props) {
     // =================================
@@ -48,18 +57,29 @@ export default function SearchIndex({
     // =================================
     return (
         <>
-            <Header page="search" query={query} />
-            <Filters filters={filters} sets={sets} />
             <div className="flex items-start">
                 <div className="@container min-w-0 flex-1 pb-24">
-                    {hasSearch && (
-                        <CardList
+                    <Header page="search" query={query} />
+
+                    <div className="space-y-4 p-4">
+                        <Filters
+                            filters={filters}
+                            sort={sort}
+                            sets={sets}
                             query={query}
                             total={total}
-                            error={error}
-                            cards={cards}
+                            hasSearch={hasSearch}
                         />
-                    )}
+
+                        {hasSearch && (
+                            <CardList
+                                query={query}
+                                error={error}
+                                cards={cards}
+                                owned={owned}
+                            />
+                        )}
+                    </div>
                 </div>
                 <Cart />
             </div>

@@ -74,19 +74,19 @@ class Scryfall
         );
     }
 
-    public function searchPage(string $query, int $page): array
+    public function searchPage(string $query, int $page, array $options = []): array
     {
         $offset  = ($page - 1) * self::PER_PAGE;
         $apiPage = intdiv($offset, self::API_PAGE_SIZE) + 1;
         $skip    = $offset % self::API_PAGE_SIZE;
 
-        $result = $this->search($query, $apiPage);
+        $result = $this->search($query, $apiPage, $options);
         $cards  = array_slice($result['data'], $skip, self::PER_PAGE);
 
         $missing = self::PER_PAGE - count($cards);
 
         if ($missing > 0 && $result['has_more']) {
-            $next  = $this->search($query, $apiPage + 1);
+            $next  = $this->search($query, $apiPage + 1, $options);
             $cards = array_merge($cards, array_slice($next['data'], 0, $missing));
         }
 
@@ -97,7 +97,7 @@ class Scryfall
         ];
     }
 
-    public function searchByName(string $query, int $page, string $filters = ''): array
+    public function searchByName(string $query, int $page, string $filters = '', array $options = []): array
     {
         $name = $this->nameFilter($query);
 
@@ -109,7 +109,7 @@ class Scryfall
         // Physical collection: leave out cards that exist only on Arena or MTGO
         $filters = trim("{$filters} game:paper");
 
-        return $this->searchPage($name !== '' ? "({$name}) {$filters}" : $filters, $page);
+        return $this->searchPage($name !== '' ? "({$name}) {$filters}" : $filters, $page, $options);
     }
 
     private function nameFilter(string $query): string

@@ -14,6 +14,7 @@ use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * @property int $id
@@ -55,9 +56,25 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         static::deleting(fn(User $user) => $user->collections->each->delete());
     }
 
+    /** @return HasMany<Binder, $this> */
+    public function binders(): HasMany
+    {
+        return $this->hasMany(Binder::class);
+    }
+
     /** @return HasMany<Collection, $this> */
     public function collections(): HasMany
     {
         return $this->hasMany(Collection::class);
+    }
+
+    /**
+     * Every card of every collection of the user.
+     *
+     * @return HasManyThrough<CollectionCard, Collection, $this>
+     */
+    public function collectionCards(): HasManyThrough
+    {
+        return $this->hasManyThrough(CollectionCard::class, Collection::class);
     }
 }

@@ -2,26 +2,21 @@
 //  IMPORTS
 // =================================
 import { Link } from "@inertiajs/react";
-import {
-    House,
-    BookOpenText,
-    PlayingCards,
-    Search,
-    Settings,
-} from "lucide-react";
+import { House, BookOpenText, PlayingCards, Search } from "lucide-react";
 import AppLogo from "@/components/app-logo";
 import { NavMain } from "@/components/nav-main";
 import {
     Sidebar,
     SidebarContent,
+    SidebarFooter,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { binders, collections, dashboard, search } from "@/routes";
-import { edit as editProfile } from "@/routes/profile";
 import type { NavItem } from "@/types";
+import { NavUser } from "@/components/nav-user";
 
 // =================================
 //  CONSTS
@@ -47,11 +42,6 @@ const mainNavItems: NavItem[] = [
         href: search(),
         icon: Search,
     },
-    {
-        title: "Settings",
-        href: editProfile(),
-        icon: Settings,
-    },
 ];
 
 // =================================
@@ -62,7 +52,7 @@ export function AppSidebar() {
     //  RENDER
     // =================================
     return (
-        <Sidebar collapsible="icon" variant="inset">
+        <Sidebar variant="sidebar">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -74,10 +64,13 @@ export function AppSidebar() {
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
-
             <SidebarContent>
                 <NavMain items={mainNavItems} />
             </SidebarContent>
+
+            <SidebarFooter className="border-t">
+                <NavUser />
+            </SidebarFooter>
         </Sidebar>
     );
 }

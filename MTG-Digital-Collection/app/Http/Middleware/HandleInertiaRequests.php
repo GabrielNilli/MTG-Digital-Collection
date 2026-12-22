@@ -42,6 +42,11 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+
+            // Owned copies, for the user box at the bottom of the sidebar
+            'cardCount' => fn() => (int) $request->user()?->collectionCards()
+                ->where('is_owned', true)
+                ->sum('quantity'),
         ];
     }
 }

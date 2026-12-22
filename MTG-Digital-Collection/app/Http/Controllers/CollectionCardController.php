@@ -13,6 +13,7 @@ use Inertia\Inertia;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Validation\Rule;
+use App\Models\Binder;
 
 class CollectionCardController extends Controller
 {
@@ -27,6 +28,8 @@ class CollectionCardController extends Controller
 
         $card = $this->findCard($data['scryfall_id'], $scryfall);
 
+        $binder  = $this->findBinder($request, $data['binder_id'] ?? null);
+        $pockets = $this->freePockets($binder, $data['quantity']);
 
         if ($card->finishes && ! in_array($data['finish'], $card->finishes, true)) {
             throw ValidationException::withMessages([
@@ -34,7 +37,7 @@ class CollectionCardController extends Controller
             ]);
         }
 
-        $item = DB::transaction(function () use ($collection, $card, $data, $request) {
+        $item = DB::transaction(function () use ($collection, $card, $data, $request, $binder, $pockets) {
             $item = CollectionCard::firstOrNew([
                 'collection_id' => $collection->id,
                 'card_id'       => $card->id,
@@ -52,14 +55,19 @@ class CollectionCardController extends Controller
 
             $item->save();
 
+            foreach ($pockets as $pocket) {
+                $item->binderSlots()->create([...$pocket, 'binder_id' => $binder->id]);
+            }
+
             return $item;
         });
 
         Inertia::flash('toast', [
             'type'    => 'success',
-            'message' => $item->is_owned
+            'message' => ($item->is_owned
                 ? "{$card->name} aggiunta: ora ne hai {$item->quantity}."
-                : "{$card->name} aggiunta tra le mancanti: {$item->quantity}.",
+                : "{$card->name} aggiunta tra le mancanti: {$item->quantity}.")
+                . ($binder ? " Messa nel binder {$binder->name}." : ''),
         ]);
 
         return back();
@@ -70,6 +78,7 @@ class CollectionCardController extends Controller
     {
         $data = $request->validate([
             'collection_id'       => ['nullable', 'integer'],
+            'binder_id'           => ['nullable', 'integer'],
             'language'            => ['required', Rule::in(array_keys(CollectionCard::LANGUAGES))],
             'condition'           => ['required', Rule::in(array_keys(CollectionCard::CONDITIONS))],
             'is_owned'            => ['required', 'boolean'],
@@ -86,6 +95,10 @@ class CollectionCardController extends Controller
         $collection = ($data['collection_id'] ?? null)
             ? $user->collections()->findOrFail($data['collection_id'])
             : null;
+
+        $total   = array_sum(array_column($data['cards'], 'quantity'));
+        $binder  = $this->findBinder($request, $data['binder_id'] ?? null);
+        $pockets = $this->freePockets($binder, $total);
 
         $cards = $this->findCards(array_column($data['cards'], 'scryfall_id'), $scryfall);
 
@@ -108,7 +121,7 @@ class CollectionCardController extends Controller
 
         $collection ??= $user->collections()->firstOrCreate(['name' => 'Principale']);
 
-        DB::transaction(function () use ($collection, $data) {
+        DB::transaction(function () use ($collection, $data, $binder, $pockets) {
             foreach ($data['cards'] as $row) {
                 $item = CollectionCard::firstOrNew([
                     'collection_id' => $collection->id,
@@ -121,14 +134,19 @@ class CollectionCardController extends Controller
 
                 $item->quantity = ($item->exists ? $item->quantity : 0) + $row['quantity'];
                 $item->save();
+
+                // The next free pockets, one for each copy of this card
+                foreach (array_splice($pockets, 0, $row['quantity']) as $pocket) {
+                    $item->binderSlots()->create([...$pocket, 'binder_id' => $binder->id]);
+                }
             }
         });
 
-        $total = array_sum(array_column($data['cards'], 'quantity'));
-
         Inertia::flash('toast', [
             'type'    => 'success',
-            'message' => "{$total} carte aggiunte a {$collection->name}.",
+            'message' => $binder
+                ? "{$total} carte aggiunte a {$collection->name} e messe nel binder {$binder->name}."
+                : "{$total} carte aggiunte a {$collection->name}.",
         ]);
 
         return back();
@@ -136,11 +154,14 @@ class CollectionCardController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
+        $item = $this->findItem($request, $id);
+
+        // The copies in a binder can't go: take them out of the binder first
         $data = $request->validate([
-            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'quantity' => ['required', 'integer', 'min:' . max(1, $item->binderSlots()->count()), 'max:999'],
         ]);
 
-        $this->findItem($request, $id)->update($data);
+        $item->update($data);
 
         return back();
     }
@@ -236,6 +257,30 @@ class CollectionCardController extends Controller
             $item->binderSlots()->update(['collection_card_id' => $same->id]);
             $item->delete();
         });
+    }
+
+    /** The binder chosen in the form, only among the user's own: null if none. */
+    private function findBinder(Request $request, ?int $id): ?Binder
+    {
+        return $id ? $request->user()->binders()->findOrFail($id) : null;
+    }
+
+    /** One free pocket for each copy, checked before anything is saved. */
+    private function freePockets(?Binder $binder, int $copies): array
+    {
+        if (! $binder) {
+            return [];
+        }
+
+        $pockets = $binder->freePockets($copies);
+
+        if (count($pockets) < $copies) {
+            throw ValidationException::withMessages([
+                'binder_id' => "Il binder {$binder->name} ha solo " . count($pockets) . ' taschine libere.',
+            ]);
+        }
+
+        return $pockets;
     }
 
     /** Only among the user's own cards: anything else is a 404. */

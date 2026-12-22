@@ -17,12 +17,19 @@ import { Button } from "@/components/ui/button";
 type PaginationProps = {
     page: number;
     lastPage: number;
+    preserveState?: boolean;
+    pageFor?: (target: number) => number;
 };
 
 // =================================
 //  EXPORT
 // =================================
-export default function Pagination({ page, lastPage }: PaginationProps) {
+export default function Pagination({
+    page,
+    lastPage,
+    preserveState,
+    pageFor,
+}: PaginationProps) {
     // =================================
     //  CONSTS
     // =================================
@@ -34,9 +41,11 @@ export default function Pagination({ page, lastPage }: PaginationProps) {
     // =================================
     function goToPage(target: number) {
         const url = new URL(window.location.href);
-        url.searchParams.set("page", String(target));
-
-        router.visit(url);
+        url.searchParams.set(
+            "page",
+            String(pageFor ? pageFor(target) : target),
+        );
+        router.visit(url, { preserveState });
     }
 
     // =================================

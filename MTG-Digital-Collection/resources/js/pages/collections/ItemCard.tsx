@@ -1,27 +1,29 @@
 // =================================
 //  IMPORTS
 // =================================
-import { router } from "@inertiajs/react";
-import { Check, Image, Minus, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Link, router } from "@inertiajs/react";
+import { BookOpen, Check, Image, Minus, Plus, Trash2 } from "lucide-react";
+import { Fragment, useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { show } from "@/routes/binders";
+import { show as cardShow } from "@/routes/cards";
 import { cover, destroy, owned, update } from "@/routes/collections/cards";
-import { type CardFinish, type CollectionItem } from "@/types";
+import { type CollectionItem } from "@/types";
 
 // =================================
 //  TYPES
 // =================================
 type ItemCardProps = {
     item: CollectionItem;
-    onOpen: () => void;
 };
 
 // =================================
 //  EXPORT
 // =================================
-export default function ItemCard({ item, onOpen }: ItemCardProps) {
+export default function ItemCard({ item }: ItemCardProps) {
     // =================================
     //  CONSTS
     // =================================
@@ -33,11 +35,8 @@ export default function ItemCard({ item, onOpen }: ItemCardProps) {
         onFinish: () => setProcessing(false),
     };
 
-    const prices: Partial<Record<CardFinish, string | null>> = {
-        nonfoil: item.card.price_eur,
-        foil: item.card.price_eur_foil,
-    };
-    const price = prices[item.finish];
+    const { card } = item;
+    const image = card.image_art_crop ?? card.image_normal;
 
     // =================================
     //  FUNCTIONS
@@ -51,7 +50,7 @@ export default function ItemCard({ item, onOpen }: ItemCardProps) {
     }
 
     function remove() {
-        if (!window.confirm(`Remove ${item.card.name}?`)) return;
+        if (!window.confirm(`Remove ${card.name}?`)) return;
 
         router.delete(destroy(item.id), options);
     }
@@ -64,76 +63,141 @@ export default function ItemCard({ item, onOpen }: ItemCardProps) {
     //  RENDER
     // =================================
     return (
-        <div>
-            <button
-                type="button"
-                onClick={onOpen}
-                className={cn(
-                    "w-full cursor-pointer text-left transition-opacity",
-                    !item.is_owned && "opacity-40 hover:opacity-100",
-                )}
+        <div className="flex flex-col overflow-hidden rounded-md border bg-card">
+            <Link
+                href={cardShow(card.id)}
+                className="flex w-full flex-col text-left hover:bg-accent/50"
             >
-                {item.card.image_normal && (
-                    <img
-                        src={item.card.image_normal}
-                        alt={item.card.name}
-                        loading="lazy"
-                        className="w-full rounded-lg"
-                    />
-                )}
-                <p className="mt-2 text-sm">{item.card.name}</p>
-                <p className="text-xs text-muted-foreground">
-                    {item.card.set_name} #{item.card.collector_number}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    {item.finish} · {item.condition} ·{" "}
-                    {item.language.toUpperCase()}
-                </p>
-                <p className="text-sm font-medium">
-                    {price ? `€${price}` : "-"}
-                </p>
-            </button>
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                    {image && (
+                        <img
+                            src={image}
+                            alt=""
+                            loading="lazy"
+                            className={cn(
+                                "size-full object-cover",
+                                !item.is_owned && "opacity-40 grayscale",
+                            )}
+                        />
+                    )}
+                    {!item.is_owned && (
+                        <Badge className="absolute top-2 left-2 rounded-sm px-1.5 py-0 text-[10px]">
+                            Missing
+                        </Badge>
+                    )}
+                </div>
 
-            <div className="mt-2 flex items-center gap-1">
-                <Button
-                    variant="outline"
-                    size="icon"
-                    className="size-8 cursor-pointer"
-                    aria-label={`Remove one ${item.card.name}`}
-                    disabled={processing || item.quantity <= 1}
-                    onClick={() => changeQuantity(item.quantity - 1)}
-                >
-                    <Minus />
-                </Button>
-                <span className="min-w-8 text-center text-sm">
-                    {item.quantity}
+                <div className="flex w-full flex-col gap-1 p-3">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground uppercase">
+                        <span className="truncate">
+                            {card.set_code} · #{card.collector_number}
+                        </span>
+                        <span className="flex shrink-0 gap-1">
+                            {item.finish !== "nonfoil" && (
+                                <Badge
+                                    variant="outline"
+                                    className="rounded-sm border-foil/40 bg-foil/10 px-1 py-0 text-[10px] text-foil"
+                                >
+                                    {item.finish}
+                                </Badge>
+                            )}
+                            <Badge
+                                variant="outline"
+                                className="rounded-sm px-1 py-0 text-[10px]"
+                            >
+                                {item.condition}
+                            </Badge>
+                            {item.language !== "en" && (
+                                <Badge
+                                    variant="outline"
+                                    className="rounded-sm px-1 py-0 text-[10px]"
+                                >
+                                    {item.language}
+                                </Badge>
+                            )}
+                        </span>
+                    </div>
+                    <p className="truncate text-sm font-medium">{card.name}</p>
+                </div>
+            </Link>
+
+            {item.placements.length > 0 && (
+                <p className="line-clamp-2 px-3 pb-2 text-xs text-muted-foreground">
+                    <BookOpen
+                        aria-hidden
+                        className="mr-1 inline size-3 align-[-2px]"
+                    />
+                    <span className="sr-only">In binders: </span>
+                    {item.placements.map((placement, index) => (
+                        <Fragment
+                            key={`${placement.binder_id}-${placement.page}`}
+                        >
+                            {index > 0 && ", "}
+                            <Link
+                                href={show(placement.binder_id, {
+                                    query: { page: placement.page },
+                                })}
+                                className="hover:text-foreground hover:underline"
+                            >
+                                {placement.binder} · p.&nbsp;{placement.page}
+                            </Link>
+                        </Fragment>
+                    ))}
+                </p>
+            )}
+
+            <div className="mt-auto flex items-center justify-between gap-1 border-t px-3 py-1.5">
+                <span className="font-mono text-xs">
+                    {item.price !== null ? `€${item.price.toFixed(2)}` : "-"}
                 </span>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    className="size-8 cursor-pointer"
-                    aria-label={`Add one ${item.card.name}`}
-                    disabled={processing || item.quantity >= 999}
-                    onClick={() => changeQuantity(item.quantity + 1)}
-                >
-                    <Plus />
-                </Button>
+
+                <span className="flex items-center">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 cursor-pointer"
+                        aria-label={`Remove one ${card.name}`}
+                        disabled={
+                            processing ||
+                            item.quantity <= Math.max(1, item.in_binders)
+                        }
+                        onClick={() => changeQuantity(item.quantity - 1)}
+                    >
+                        <Minus />
+                    </Button>
+                    <span className="min-w-6 text-center font-mono text-xs">
+                        {item.quantity}
+                    </span>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 cursor-pointer"
+                        aria-label={`Add one ${card.name}`}
+                        disabled={processing || item.quantity >= 999}
+                        onClick={() => changeQuantity(item.quantity + 1)}
+                    >
+                        <Plus />
+                    </Button>
+                </span>
+            </div>
+
+            <div className="flex items-center gap-1 border-t px-2 py-1.5">
                 <Button
                     variant={item.is_owned ? "secondary" : "outline"}
                     size="sm"
-                    className="mt-2 w-full cursor-pointer"
+                    className="h-7 flex-1 cursor-pointer"
                     aria-pressed={item.is_owned}
                     disabled={processing}
                     onClick={toggleOwned}
                 >
                     {item.is_owned && <Check />}
-                    {item.is_owned ? "Owned" : "Missing"}
+                    Owned
                 </Button>
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="ml-auto size-8 cursor-pointer"
-                    aria-label={`Use ${item.card.name} as cover`}
+                    className="size-7 cursor-pointer"
+                    aria-label={`Use ${card.name} as cover`}
                     disabled={processing}
                     onClick={setAsCover}
                 >
@@ -142,8 +206,8 @@ export default function ItemCard({ item, onOpen }: ItemCardProps) {
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 cursor-pointer text-destructive"
-                    aria-label={`Delete ${item.card.name}`}
+                    className="size-7 cursor-pointer text-destructive"
+                    aria-label={`Delete ${card.name}`}
                     disabled={processing}
                     onClick={remove}
                 >

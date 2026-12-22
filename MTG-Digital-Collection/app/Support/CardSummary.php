@@ -67,6 +67,7 @@ final class CardSummary
             'image_normal'      => $card['image_uris']['normal'] ?? $front['image_uris']['normal'] ?? null,
             'has_back_face'     => isset($back['image_uris']),
             'image_back_normal' => $back['image_uris']['normal'] ?? null,
+            'image_art_crop'    => $card['image_uris']['art_crop'] ?? $front['image_uris']['art_crop'] ?? null,
 
             'price_eur'        => $card['prices']['eur'] ?? null,
             'price_eur_foil'   => $card['prices']['eur_foil'] ?? null,

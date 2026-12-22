@@ -2,7 +2,7 @@
 //  IMPORTS
 // =================================
 import { Form } from "@inertiajs/react";
-import { Ban } from "lucide-react";
+import { Ban, Pencil } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import InputError from "@/components/input-error";
@@ -26,7 +26,7 @@ import CoverInput from "./CoverInput";
 // =================================
 //  CONFIG
 // =================================
-const COLORS = [
+export const COLORS = [
     { value: "#ef4444", label: "Red" },
     { value: "#f97316", label: "Orange" },
     { value: "#eab308", label: "Yellow" },
@@ -53,7 +53,13 @@ type PickerProps = {
     children: (value: string) => ReactNode;
 };
 
-function Picker({ label, name, current, options, children }: PickerProps) {
+export function Picker({
+    label,
+    name,
+    current,
+    options,
+    children,
+}: PickerProps) {
     return (
         <fieldset>
             <legend className="mb-2 text-sm font-medium">{label}</legend>
@@ -101,7 +107,8 @@ export default function EditCollection({ collection }: EditCollectionProps) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" className="cursor-pointer">
+                <Button variant="outline" size="sm" className="cursor-pointer">
+                    <Pencil />
                     Edit
                 </Button>
             </DialogTrigger>

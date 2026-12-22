@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 // =================================
@@ -8,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [HomeController::class, 'index'])->name('dashboard');
 });
 
 // =================================
@@ -16,3 +17,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // =================================
 require __DIR__ . '/settings.php';
 require __DIR__ . '/collections.php';
+require __DIR__ . '/binders.php';

@@ -12,22 +12,64 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use App\Models\BinderCard;
 
 class CollectionController extends Controller
 {
     private const PER_PAGE = 36;
 
+    private const MISSING = 8;
+
     public function index(Request $request): Response
     {
-        $collections = $request->user()->collections()
+        $user = $request->user();
+
+        $collections = $user->collections()
             ->withSum('items', 'quantity')
+            ->withProgress()
             ->orderBy('name')
             ->get();
 
+        // What the owned copies are worth, collection by collection
+        $values = $user->collectionCards()
+            ->where('is_owned', true)
+            ->with('card:id,price_eur,price_eur_foil')
+            ->get()
+            ->groupBy('collection_id')
+            ->map(fn($items) => round($items->sum(
+                fn(CollectionCard $item) => $item->quantity * ($item->unitPrice() ?? 0)
+            ), 2));
+
+        // The missing cards worth the most come first: they are the ones to look for
+        $missing = $user->collectionCards()
+            ->where('is_owned', false)
+            ->with('card:id,price_eur,price_eur_foil')
+            ->get();
+
+        $wanted = $missing
+            ->sortByDesc(fn(CollectionCard $item) => $item->unitPrice() ?? -1)
+            ->take(self::MISSING)
+            ->values()
+            ->load(['card', 'collection:id,name']);
+
         return Inertia::render('collections/index', [
             'collections' => $collections->map(
-                fn(Collection $collection) => $this->summary($collection)
+                fn(Collection $collection) => $this->overview($collection, $values[$collection->id] ?? 0)
             ),
+            'missing' => $wanted->map(fn(CollectionCard $item) => [
+                'id'         => $item->id,
+                'quantity'   => $item->quantity,
+                'finish'     => $item->finish,
+                'price'      => $item->unitPrice(),
+                'collection' => $item->collection->only(['id', 'name']),
+                'card'       => CardSummary::fromModel($item->card),
+            ]),
+            'missingCount' => $missing->count(),
+
+            // For the "add to collection" form of the card dialog
+            'binders' => $user->binders()
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ]);
     }
 
@@ -36,33 +78,65 @@ class CollectionController extends Controller
         // Only among the user's own collections: anything else is a 404
         $collection = $request->user()->collections()
             ->withSum('items', 'quantity')
+            ->withProgress()
             ->findOrFail($id);
 
+        // Only the owned or only the missing cards: anything else shows them all
+        $filter = in_array($request->query('filter'), ['owned', 'missing'], true)
+            ? $request->query('filter')
+            : null;
+
         $items = $collection->items()
-            ->with('card')
+            ->when($filter, fn($query) => $query->where('is_owned', $filter === 'owned'))
+            ->with(['card', 'binderSlots.binder'])
             ->latest('id')
             ->paginate(self::PER_PAGE);
 
         // The last card of the last page was removed: go back to a page that exists
         if ($items->currentPage() > $items->lastPage()) {
-            return to_route('collections.show', ['id' => $id, 'page' => $items->lastPage()]);
+            return to_route('collections.show', [
+                'id'     => $id,
+                'page'   => $items->lastPage(),
+                'filter' => $filter,
+            ]);
         }
 
+        // What the owned copies are worth: all of them, not only this page's
+        $value = $collection->items()
+            ->where('is_owned', true)
+            ->with('card:id,price_eur,price_eur_foil')
+            ->get()
+            ->sum(fn(CollectionCard $item) => $item->quantity * ($item->unitPrice() ?? 0));
+
         return Inertia::render('collections/show', [
-            'collection' => $this->summary($collection),
+            'collection' => $this->overview($collection, round($value, 2)),
+            'filter'     => $filter ?? 'all',
             'items'      => $items->getCollection()->map(fn(CollectionCard $item) => [
                 'id'        => $item->id,
                 'quantity'  => $item->quantity,
+                'in_binders' => $item->binderSlots->count(),
+                'placements' => $item->binderSlots
+                    ->unique(fn(BinderCard $slot) => "{$slot->binder_id}-{$slot->page}")
+                    ->map(fn(BinderCard $slot) => [
+                        'binder_id' => $slot->binder_id,
+                        'binder'    => $slot->binder->name,
+                        'page'      => $slot->page,
+                    ])
+                    ->values(),
                 'is_owned'  => $item->is_owned,
                 'finish'    => $item->finish,
                 'condition' => $item->condition,
                 'language'  => $item->language,
+                'price'     => $item->unitPrice(),
                 'card'      => CardSummary::fromModel($item->card),
             ]),
             'page'     => $items->currentPage(),
             'lastPage' => $items->lastPage(),
             'collections' => $request->user()->collections()
                 ->orderByRaw('id = ? desc', [$collection->id])
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'binders' => $request->user()->binders()
                 ->orderBy('name')
                 ->get(['id', 'name']),
         ]);
@@ -142,6 +216,17 @@ class CollectionController extends Controller
         }
 
         return $data;
+    }
+
+    /** The summary, with the copies owned and missing and what the owned ones are worth. */
+    private function overview(Collection $collection, float $value): array
+    {
+        return [
+            ...$this->summary($collection),
+            'owned'   => (int) $collection->owned_copies,
+            'missing' => (int) $collection->missing_copies,
+            'value'   => $value,
+        ];
     }
 
     private function summary(Collection $collection): array

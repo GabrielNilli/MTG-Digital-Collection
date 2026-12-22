@@ -19,12 +19,16 @@ import { search } from "@/routes";
 // =================================
 type SearchBarProps = {
     initialQuery?: string;
+    className?: string;
 };
 
 // =================================
 //  COMPONENT
 // =================================
-export default function SearchBar({ initialQuery = "" }: SearchBarProps) {
+export default function SearchBar({
+    initialQuery = "",
+    className,
+}: SearchBarProps) {
     // =================================
     //  CONSTS
     // =================================
@@ -99,12 +103,17 @@ export default function SearchBar({ initialQuery = "" }: SearchBarProps) {
         <form
             onSubmit={handleSubmit}
             role="search"
-            className="mx-auto my-8 flex max-w-md gap-2"
+            className={cn("flex", className)}
         >
             <div className="relative flex-1">
+                <Search
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                />
                 <Input
                     type="search"
-                    placeholder="Search..."
+                    placeholder="Search a card or set code..."
+                    className="rounded-r-none bg-card pl-8"
                     autoComplete="off"
                     value={query}
                     onChange={(e) => handleChange(e.target.value)}
@@ -157,11 +166,10 @@ export default function SearchBar({ initialQuery = "" }: SearchBarProps) {
 
             <Button
                 type="submit"
-                size="icon"
-                aria-label="Search"
-                className="cursor-pointer"
+                variant="outline"
+                className="cursor-pointer rounded-l-none border-l-0 text-primary"
             >
-                <Search />
+                Search
             </Button>
         </form>
     );

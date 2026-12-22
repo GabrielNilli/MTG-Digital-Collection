@@ -18,6 +18,7 @@ class StoreCollectionCardRequest extends FormRequest
         return [
             'scryfall_id'   => ['required', 'uuid'],
             'collection_id' => ['nullable', 'integer'],
+            'binder_id'     => ['nullable', 'integer'],
             'language'      => ['required', Rule::in(array_keys(CollectionCard::LANGUAGES))],
             'condition'     => ['required', Rule::in(array_keys(CollectionCard::CONDITIONS))],
             'finish'        => ['required', Rule::in(CollectionCard::FINISHES)],

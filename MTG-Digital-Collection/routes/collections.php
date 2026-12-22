@@ -4,6 +4,7 @@ use App\Http\Controllers\CollectionCardController;
 use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CardController;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // =================================
@@ -14,7 +15,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('collections/{id}', [CollectionController::class, 'show'])
         ->whereNumber('id')
         ->name('collections.show');
-    Route::inertia('binders', 'binders/index')->name('binders');
+    Route::get('cards/{id}', [CardController::class, 'show'])
+        ->whereUuid('id')
+        ->name('cards.show');
 
     // =================================
     //  JSON DATA
@@ -22,10 +25,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('search/autocomplete', [SearchController::class, 'autocomplete'])
         ->middleware('throttle:60,1')
         ->name('search.autocomplete');
-
-    Route::get('cards/{oracleId}/printings', [SearchController::class, 'printings'])
-        ->whereUuid('oracleId')
-        ->name('cards.printings');
 
     // =================================
     //  ACTIONS

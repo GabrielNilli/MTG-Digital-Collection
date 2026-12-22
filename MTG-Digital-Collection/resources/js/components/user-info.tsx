@@ -1,13 +1,15 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useInitials } from '@/hooks/use-initials';
-import type { User } from '@/types';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useInitials } from "@/hooks/use-initials";
+import type { User } from "@/types";
 
 export function UserInfo({
     user,
     showEmail = false,
+    caption,
 }: {
     user: User;
     showEmail?: boolean;
+    caption?: string;
 }) {
     const getInitials = useInitials();
 
@@ -24,6 +26,11 @@ export function UserInfo({
                 {showEmail && (
                     <span className="truncate text-xs text-muted-foreground">
                         {user.email}
+                    </span>
+                )}
+                {caption && (
+                    <span className="truncate font-mono text-xs text-muted-foreground">
+                        {caption}
                     </span>
                 )}
             </div>

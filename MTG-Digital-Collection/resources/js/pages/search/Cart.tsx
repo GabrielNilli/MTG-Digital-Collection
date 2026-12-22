@@ -19,6 +19,7 @@ import { CONDITIONS, LANGUAGES, SELECT_CLASS } from "./options";
 // =================================
 type PageProps = {
     collections: { id: number; name: string }[];
+    binders: { id: number; name: string }[];
 };
 
 // =================================
@@ -28,7 +29,7 @@ export default function Cart() {
     // =================================
     //  CONSTS
     // =================================
-    const { collections } = usePage<PageProps>().props;
+    const { collections, binders } = usePage<PageProps>().props;
     const { items, update, remove, clear } = useCart();
 
     // Only for small screens: on large ones the panel is always visible
@@ -201,6 +202,24 @@ export default function Cart() {
                                     A first collection called "Principale" will
                                     be created.
                                 </p>
+                            )}
+
+                            {binders.length > 0 && (
+                                <select
+                                    name="binder_id"
+                                    aria-label="Binder"
+                                    className={cn(SELECT_CLASS, "col-span-2")}
+                                >
+                                    <option value="">No binder</option>
+                                    {binders.map((binder) => (
+                                        <option
+                                            key={binder.id}
+                                            value={binder.id}
+                                        >
+                                            Binder: {binder.name}
+                                        </option>
+                                    ))}
+                                </select>
                             )}
 
                             <select

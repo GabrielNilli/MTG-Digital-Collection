@@ -15,6 +15,14 @@ use Illuminate\Http\RedirectResponse;
 
 class SearchController extends Controller
 {
+    private const SORTS = [
+        'number' => ['order' => 'set'],
+        'name'   => [],
+        'newest' => ['order' => 'released', 'dir' => 'desc'],
+        'price'  => ['order' => 'eur', 'dir' => 'desc'],
+        'mana'   => ['order' => 'cmc', 'dir' => 'asc'],
+    ];
+
     public function __construct(private Scryfall $scryfall) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -24,6 +32,10 @@ class SearchController extends Controller
 
         $filters    = CardFilters::fromRequest($request);
         $filterTerm = CardFilters::toScryfall($filters);
+
+        $sort = in_array($request->query('sort'), array_keys(self::SORTS), true)
+            ? $request->query('sort')
+            : 'number';
 
         $set = Set::searchable()
             ->whereRaw('lower(name) = ?', [mb_strtolower($query)])
@@ -42,7 +54,7 @@ class SearchController extends Controller
                 : $query;
 
             try {
-                $result = $this->scryfall->searchByName($term, $page, $filterTerm);
+                $result = $this->scryfall->searchByName($term, $page, $filterTerm, self::SORTS[$sort]);
             } catch (RequestException $e) {
                 if (! in_array($e->response->status(), [400, 422])) {
                     throw $e;
@@ -51,10 +63,23 @@ class SearchController extends Controller
             }
         }
 
+        $cards = CardSummary::collection($result['data']);
+
+        // How many copies of each card the user owns, in any version
+        $owned = $request->user()->collectionCards()
+            ->where('is_owned', true)
+            ->whereHas('card', fn($query) => $query->whereIn('oracle_id', array_filter(array_column($cards, 'oracle_id'))))
+            ->with('card:id,oracle_id')
+            ->get()
+            ->groupBy('card.oracle_id')
+            ->map(fn($items) => (int) $items->sum('quantity'));
+
         return Inertia::render('search/index', [
             'query'   => $query,
             'page'    => $page,
-            'cards'   => CardSummary::collection($result['data']),
+            'cards'   => $cards,
+            'owned'   => $owned,
+            'sort'    => $sort,
             'hasMore' => $result['has_more'],
             'total'   => $result['total_cards'],
             'lastPage' => (int) ceil($result['total_cards'] / Scryfall::PER_PAGE),
@@ -65,6 +90,9 @@ class SearchController extends Controller
                 ->orderBy('name')
                 ->get(['code', 'name']),
             'collections' => $request->user()->collections()
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'binders' => $request->user()->binders()
                 ->orderBy('name')
                 ->get(['id', 'name']),
         ]);
@@ -85,12 +113,5 @@ class SearchController extends Controller
             ->map(fn(string $name) => ['name' => $name, 'set' => null]);
 
         return response()->json([...$sets, ...$cards]);
-    }
-
-    public function printings(string $oracleId): JsonResponse
-    {
-        return response()->json(
-            CardSummary::collection($this->scryfall->printings($oracleId))
-        );
     }
 }

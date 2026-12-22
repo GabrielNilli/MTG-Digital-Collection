@@ -1,35 +1,65 @@
 // =================================
 //  IMPORTS
 // =================================
-import { Form, Link } from "@inertiajs/react";
 import { useState } from "react";
 
-import InputError from "@/components/input-error";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { show, store } from "@/routes/collections";
-import { type CollectionSummary } from "@/types";
-import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { type CollectionOverview, type MissingCard } from "@/types";
 
 import Header from "../components/general/Header";
-import CollectionIcon from "./CollectionIcon";
-import CoverInput from "./CoverInput";
+import CollectionTile from "./CollectionTile";
+import MissingTable from "./MissingTable";
+import NewCollection from "./NewCollection";
 
 // =================================
 //  TYPES
 // =================================
 type Props = {
-    collections: CollectionSummary[];
+    collections: CollectionOverview[];
+    missing: MissingCard[];
+    missingCount: number;
 };
+
+type Filter = "all" | "progress" | "complete";
+
+// =================================
+//  CONSTS
+// =================================
+const FILTERS: { value: Filter; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "progress", label: "In progress" },
+    { value: "complete", label: "Complete" },
+];
+
+// =================================
+//  FUNCTIONS
+// =================================
+function isComplete(collection: CollectionOverview) {
+    return collection.owned > 0 && collection.missing === 0;
+}
+
+function matches(collection: CollectionOverview, filter: Filter) {
+    if (filter === "all") return true;
+
+    return (filter === "complete") === isComplete(collection);
+}
 
 // =================================
 //  EXPORT
 // =================================
-export default function CollectionsIndex({ collections }: Props) {
+export default function CollectionsIndex({
+    collections,
+    missing,
+    missingCount,
+}: Props) {
     // =================================
     //  CONSTS
     // =================================
-    const [created, setCreated] = useState(0);
+    const [filter, setFilter] = useState<Filter>("all");
+    const visible = collections.filter((c) => matches(c, filter));
+
+    const countOf = (value: Filter) =>
+        collections.filter((c) => matches(c, value)).length;
 
     // =================================
     //  RENDER
@@ -38,82 +68,59 @@ export default function CollectionsIndex({ collections }: Props) {
         <>
             <Header page="collections" />
 
-            <div className="p-4">
-                <Form
-                    {...store.form()}
-                    resetOnSuccess
-                    onSuccess={() => setCreated(created + 1)}
-                    className="mb-6 grid max-w-md gap-4"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">New collection</Label>
-                                <Input
-                                    id="name"
-                                    name="name"
-                                    maxLength={255}
-                                    required
-                                />
-                                <InputError message={errors.name} />
-                            </div>
-
-                            {/* The new key empties it after each creation */}
-                            <CoverInput key={created} error={errors.cover} />
-
-                            <Button
-                                type="submit"
-                                disabled={processing}
-                                className="cursor-pointer justify-self-start"
-                            >
-                                Create
-                            </Button>
-                        </>
-                    )}
-                </Form>
-
-                {collections.length === 0 && <p>No collections yet.</p>}
-
-                <div className="grid gap-4 lg:grid-cols-6 md:grid-cols-4">
-                    {collections.map((collection) => (
-                        <Link
-                            key={collection.id}
-                            href={show(collection.id)}
-                            className="overflow-hidden rounded-lg border hover:bg-accent"
-                            style={{
-                                borderColor: collection.color ?? undefined,
-                            }}
+            <div className="space-y-8 p-4">
+                <section className="space-y-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:border-b">
+                        <div
+                            role="group"
+                            aria-label="Show"
+                            className="flex gap-4 overflow-x-auto border-b sm:border-b-0"
                         >
-                            {collection.cover_image && (
-                                <img
-                                    src={collection.cover_image}
-                                    alt=""
-                                    className="h-32 w-full object-cover"
+                            {FILTERS.map(({ value, label }) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={filter === value}
+                                    onClick={() => setFilter(value)}
+                                    className={cn(
+                                        "-mb-px shrink-0 cursor-pointer border-b-2 border-transparent pb-2 text-sm text-muted-foreground hover:text-foreground",
+                                        filter === value &&
+                                            "border-primary font-medium text-foreground",
+                                    )}
+                                >
+                                    {label} ({countOf(value)})
+                                </button>
+                            ))}
+                        </div>
+                        <div className="sm:pb-2">
+                            <NewCollection />
+                        </div>
+                    </div>
+
+                    {collections.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            No collections yet. Create one, then add cards from
+                            Search.
+                        </p>
+                    ) : visible.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            No collections here.
+                        </p>
+                    ) : (
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {visible.map((collection) => (
+                                <CollectionTile
+                                    key={collection.id}
+                                    collection={collection}
                                 />
-                            )}
-                            <div className="p-4">
-                                <div className="flex items-center gap-2">
-                                    <CollectionIcon
-                                        name={collection.icon}
-                                        color={collection.color}
-                                    />
-                                    <p className="font-medium">
-                                        {collection.name}
-                                    </p>
-                                </div>
-                                {collection.description && (
-                                    <p className="truncate text-sm text-muted-foreground">
-                                        {collection.description}
-                                    </p>
-                                )}
-                                <p className="text-sm text-muted-foreground">
-                                    {collection.total} cards
-                                    {collection.is_public && " · Public"}
-                                </p>
-                            </div>
-                        </Link>
-                    ))}
-                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                {missing.length > 0 && (
+                    <MissingTable cards={missing} total={missingCount} />
+                )}
             </div>
         </>
     );

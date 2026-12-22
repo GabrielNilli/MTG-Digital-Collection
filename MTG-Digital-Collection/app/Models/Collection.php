@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 
 class Collection extends Model
 {
@@ -71,6 +73,15 @@ class Collection extends Model
         return [
             'is_public' => 'boolean',
         ];
+    }
+
+    /** Adds owned_copies and missing_copies: how many copies are owned and how many are still missing. */
+    #[Scope]
+    protected function withProgress(Builder $query): void
+    {
+        $query
+            ->withSum(['items as owned_copies' => fn($items) => $items->where('is_owned', true)], 'quantity')
+            ->withSum(['items as missing_copies' => fn($items) => $items->where('is_owned', false)], 'quantity');
     }
 
     public function user(): BelongsTo

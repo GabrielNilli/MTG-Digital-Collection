@@ -20,6 +20,16 @@ final class CardFilters
         'land',
     ];
 
+    private const FORMATS  = [
+        'standard',
+        'pioneer',
+        'modern',
+        'legacy',
+        'vintage',
+        'commander',
+        'pauper',
+    ];
+
     public static function fromRequest(Request $request): array
     {
         $set    = $request->string('set')->lower()->toString();
@@ -31,19 +41,21 @@ final class CardFilters
             'cost'   => self::pick($request, 'cost', self::COSTS),
             'rarity' => self::pick($request, 'rarity', self::RARITIES),
             'type'   => self::pick($request, 'type', self::TYPES),
+            'format' => self::pick($request, 'format', self::FORMATS),
         ];
     }
 
     public static function toScryfall(array $filters): string
     {
-        ['set' => $set, 'colors' => $colors, 'cost' => $cost, 'rarity' => $rarity, 'type' => $type] = $filters;
+        ['set' => $set, 'colors' => $colors, 'cost' => $cost, 'rarity' => $rarity, 'type' => $type, 'format' => $format] = $filters;
 
         return implode(' ', array_filter([
             $set !== '' ? "set:{$set}" : null,
-            $colors !== '' ? (str_contains($colors, 'C') ? 'color=c' : "color>={$colors}") : null,
+            $colors !== '' ? (str_contains($colors, 'C') ? 'color=c' : "color<={$colors} -color=c") : null,
             $cost !== '' ? ($cost === '7' ? 'mv>=7' : "mv={$cost}") : null,
             $rarity !== '' ? "rarity:{$rarity}" : null,
             $type !== '' ? "type:{$type}" : null,
+            $format !== '' ? "format:{$format}" : null,
         ]));
     }
 

@@ -75,6 +75,18 @@ class CollectionCard extends Model
         return $this->hasMany(BinderCard::class);
     }
 
+    /** The price of one copy for its finish, as the collection page shows it. */
+    public function unitPrice(): ?float
+    {
+        $price = match ($this->finish) {
+            'nonfoil' => $this->card->price_eur,
+            'foil'    => $this->card->price_eur_foil,
+            default   => null,
+        };
+
+        return $price === null ? null : (float) $price;
+    }
+
     protected function unplacedQuantity(): Attribute
     {
         return Attribute::get(fn() => max(

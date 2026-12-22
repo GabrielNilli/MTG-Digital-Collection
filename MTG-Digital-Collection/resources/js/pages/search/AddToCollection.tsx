@@ -16,20 +16,27 @@ import { CONDITIONS, LANGUAGES, SELECT_CLASS } from "./options";
 // =================================
 type AddToCollectionProps = {
     card: CardSummary;
+    binderId?: number;
+    onSuccess?: () => void;
 };
 
 type PageProps = {
     collections: { id: number; name: string }[];
+    binders: { id: number; name: string }[];
 };
 
 // =================================
 //  EXPORT
 // =================================
-export default function AddToCollection({ card }: AddToCollectionProps) {
+export default function AddToCollection({
+    card,
+    binderId,
+    onSuccess,
+}: AddToCollectionProps) {
     // =================================
     //  CONSTS
     // =================================
-    const { collections } = usePage<PageProps>().props;
+    const { collections, binders } = usePage<PageProps>().props;
 
     // =================================
     //  RENDER
@@ -38,6 +45,7 @@ export default function AddToCollection({ card }: AddToCollectionProps) {
         <Form
             {...store.form()}
             options={{ preserveScroll: true }}
+            onSuccess={onSuccess}
             className="grid grid-cols-2 gap-2"
         >
             {({ processing, errors }) => (
@@ -64,6 +72,22 @@ export default function AddToCollection({ card }: AddToCollectionProps) {
                             A first collection called "Principale" will be
                             created.
                         </p>
+                    )}
+
+                    {binders.length > 0 && (
+                        <select
+                            name="binder_id"
+                            aria-label="Binder"
+                            defaultValue={binderId ?? ""}
+                            className={`${SELECT_CLASS} col-span-2`}
+                        >
+                            <option value="">No binder</option>
+                            {binders.map((binder) => (
+                                <option key={binder.id} value={binder.id}>
+                                    Binder: {binder.name}
+                                </option>
+                            ))}
+                        </select>
                     )}
 
                     <select
