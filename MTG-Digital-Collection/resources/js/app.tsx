@@ -38,3 +38,7 @@ void createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js");
+}
