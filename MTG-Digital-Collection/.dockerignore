@@ -2,10 +2,14 @@
 node_modules
 vendor
 .env
+.env.production
 public/hot
 public/build
+public/storage
 database/database.sqlite
+bootstrap/cache/*.php
 storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
+storage/app/public/*

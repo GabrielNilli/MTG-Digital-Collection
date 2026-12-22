@@ -1,0 +1,25 @@
+services:
+  mtg:
+    build: .
+    image: mtg-collection
+    container_name: mtg
+    restart: unless-stopped
+    env_file: .env.production
+    ports:
+      - "127.0.0.1:8081:80"     # solo locale: dall'esterno ci arriva Tailscale Funnel
+    volumes:
+      - mtg-storage:/app/storage
+
+  mtg-scheduler:
+    image: mtg-collection
+    container_name: mtg-scheduler
+    restart: unless-stopped
+    env_file: .env.production
+    entrypoint: ["php", "artisan", "schedule:work"]
+    volumes:
+      - mtg-storage:/app/storage
+    depends_on:
+      - mtg
+
+volumes:
+  mtg-storage:
