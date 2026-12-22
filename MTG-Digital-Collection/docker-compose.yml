@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     env_file: .env.production
     ports:
-      - "127.0.0.1:8081:80"     # solo locale: dall'esterno ci arriva Tailscale Funnel
+      - "127.0.0.1:8090:80"
     volumes:
       - mtg-storage:/app/storage
 
