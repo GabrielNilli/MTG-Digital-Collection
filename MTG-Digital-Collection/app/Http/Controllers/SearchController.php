@@ -12,6 +12,8 @@ use Inertia\Response;
 use App\Models\Set;
 use App\Support\CardFilters;
 use Illuminate\Http\RedirectResponse;
+use App\Models\Card;
+use App\Support\OwnedSearch;
 
 class SearchController extends Controller
 {
@@ -53,16 +55,28 @@ class SearchController extends Controller
         $unique  = $basic ? 'art' : ($filters['set'] !== '' ? 'prints' : null);
         $options = self::SORTS[$sort] + ($unique ? ['unique' => $unique] : []);
 
+        // In a set, among basic lands and among the user's own cards each printing counts on its own
+        $byPrinting = $basic || $filters['set'] !== '' || $filters['owned'] === 'yes';
+
         $result = ['data' => [], 'has_more' => false, 'total_cards' => 0];
         $error  = null;
 
-        if ($query !== '' || $filterTerm !== '') {
+        if ($query !== '' || $filterTerm !== '' || $filters['owned'] !== '') {
             $term = $request->boolean('exact')
                 ? '!"' . str_replace('"', '', $query) . '"'
                 : $query;
 
             try {
-                $result = $this->scryfall->searchByName($term, $page, $filterTerm, $options);
+                $result = match ($filters['owned']) {
+                    'yes'   => $this->searchOwned($request, $term, $filters, $sort, $page),
+                    'no'    => $this->searchNotOwned($request, $term, $page, $filters, $filterTerm, $options, $byPrinting),
+                    default => $this->scryfall->searchByName($term, $page, $filterTerm, $options),
+                };
+
+                if ($result === null) {
+                    $result = ['data' => [], 'has_more' => false, 'total_cards' => 0];
+                    $error  = 'Your own cards can be searched by name and filters, not with Scryfall syntax.';
+                }
             } catch (RequestException $e) {
                 if (! in_array($e->response->status(), [400, 422])) {
                     throw $e;
@@ -79,9 +93,6 @@ class SearchController extends Controller
             ->whereHas('card', fn($query) => $query->whereIn('oracle_id', array_filter(array_column($cards, 'oracle_id'))))
             ->with('card:id,oracle_id,set_code,collector_number')
             ->get();
-
-        // In a set and among basic lands each printing counts on its own, elsewhere any printing does
-        $byPrinting = $basic || $filters['set'] !== '';
 
         $owned = $copies
             ->groupBy($byPrinting ? 'card_id' : 'card.oracle_id')
@@ -126,6 +137,58 @@ class SearchController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
         ]);
+    }
+
+    /** The user's own printings, from our database: null when the query needs Scryfall's syntax. */
+    private function searchOwned(Request $request, string $term, array $filters, string $sort, int $page): ?array
+    {
+        $matches = OwnedSearch::matching($request->user(), $term, $filters);
+
+        if ($matches === null) {
+            return null;
+        }
+
+        return [
+            'data'        => OwnedSearch::sort($matches, $sort)
+                ->forPage($page, Scryfall::PER_PAGE)
+                ->map(fn(Card $card) => CardSummary::data($card))
+                ->values()
+                ->all(),
+            'has_more'    => $page * Scryfall::PER_PAGE < $matches->count(),
+            'total_cards' => $matches->count(),
+        ];
+    }
+
+    /** Scryfall's cards without the ones the user owns: by printing in a set, else in any printing. */
+    private function searchNotOwned(Request $request, string $term, int $page, array $filters, string $filterTerm, array $options, bool $byPrinting): array
+    {
+        // Set and number are the same in every language: they work for the Italian results too
+        $key = fn(?string $set, ?string $number, ?string $oracle) => $byPrinting ? "{$set}|{$number}" : (string) $oracle;
+
+        $owned = Card::whereIn('id', $request->user()->collectionCards()->where('is_owned', true)->pluck('card_id'))
+            ->get(['id', 'oracle_id', 'set_code', 'collector_number'])
+            ->mapWithKeys(fn(Card $card) => [$key($card->set_code, $card->collector_number, $card->oracle_id) => true])
+            ->all();
+
+        $result = $this->scryfall->searchByName($term, $page, $filterTerm, $options, fn(array $card) => ! isset($owned[$key(
+            $card['set'] ?? null,
+            $card['collector_number'] ?? null,
+            $card['oracle_id'] ?? $card['card_faces'][0]['oracle_id'] ?? null,
+        )]));
+
+        // How many results are owned: all were met once every page is read, else our own count says
+        $ownedMatching = OwnedSearch::matching($request->user(), $term, $filters)
+            ?->map(fn(Card $card) => $key($card->set_code, $card->collector_number, $card->oracle_id))
+            ->unique()
+            ->count() ?? 0;
+
+        $total = max(0, $result['total_cards'] - ($result['complete'] ? $result['dropped'] : max($result['dropped'], $ownedMatching)));
+
+        return [
+            'data'        => $result['data'],
+            'has_more'    => $page * Scryfall::PER_PAGE < $total,
+            'total_cards' => $total,
+        ];
     }
 
     public function autocomplete(Request $request): JsonResponse

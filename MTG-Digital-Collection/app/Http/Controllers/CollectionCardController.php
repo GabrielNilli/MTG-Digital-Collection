@@ -81,12 +81,12 @@ class CollectionCardController extends Controller
             'language' => ['required', Rule::in(array_keys(CollectionCard::LANGUAGES))],
             'condition' => ['required', Rule::in(array_keys(CollectionCard::CONDITIONS))],
             'is_owned' => ['required', 'boolean'],
-            'cards' => ['required', 'array', 'max:200'],
+            'cards' => ['required', 'array', 'max:1000'],
             'cards.*.scryfall_id' => ['required', 'uuid', 'distinct'],
             'cards.*.finish' => ['required', Rule::in(CollectionCard::FINISHES)],
             'cards.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
         ], [
-            'cards.max' => 'You can add up to 200 different cards at a time.',
+            'cards.max' => 'You can add up to 1000 different cards at a time.',
         ]);
 
         $user = $request->user();
@@ -145,16 +145,49 @@ class CollectionCardController extends Controller
         return back();
     }
 
-    public function update(Request $request, int $id): RedirectResponse
+    /** Changes one or more details of a copy: the collection page sends only the quantity. */
+    public function update(Request $request, int $id, Scryfall $scryfall): RedirectResponse
     {
         $item = $this->findItem($request, $id);
 
-        // The copies in a binder can't go: take them out of the binder first
         $data = $request->validate([
-            'quantity' => ['required', 'integer', 'min:' . max(1, $item->binderSlots()->count()), 'max:999'],
+            // The copies in a binder can't go: take them out of the binder first
+            'quantity'      => ['sometimes', 'required', 'integer', 'min:' . max(1, $item->binderSlots()->count()), 'max:999'],
+            'scryfall_id'   => ['sometimes', 'required', 'uuid'],
+            'collection_id' => ['sometimes', 'required', 'integer', Rule::exists('collections', 'id')->where('user_id', $request->user()->id)],
+            'language'      => ['sometimes', 'required', Rule::in(array_keys(CollectionCard::LANGUAGES))],
+            'condition'     => ['sometimes', 'required', Rule::in(array_keys(CollectionCard::CONDITIONS))],
+            'finish'        => ['sometimes', 'required', Rule::in(CollectionCard::FINISHES)],
+            'notes'         => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'is_owned'      => ['sometimes', 'boolean'],
         ]);
 
-        $item->update($data);
+        $card = $item->card;
+
+        // Another printing of the same card
+        if (isset($data['scryfall_id'])) {
+            $card = $this->findCard($data['scryfall_id'], $scryfall);
+
+            if ($card->oracle_id !== $item->card->oracle_id) {
+                throw ValidationException::withMessages([
+                    'scryfall_id' => 'This is a different card.',
+                ]);
+            }
+
+            $data['card_id'] = $card->id;
+            unset($data['scryfall_id']);
+        }
+
+        // Not every printing exists in every finish
+        $finish = $data['finish'] ?? $item->finish;
+
+        if ($card->finishes && ! in_array($finish, $card->finishes, true)) {
+            throw ValidationException::withMessages([
+                'finish' => "{$card->set_name} #{$card->collector_number} has no {$finish} version.",
+            ]);
+        }
+
+        $this->changeVariant($item, $data);
 
         return back();
     }

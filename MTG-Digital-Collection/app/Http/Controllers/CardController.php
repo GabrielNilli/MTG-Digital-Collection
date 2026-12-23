@@ -49,6 +49,7 @@ class CardController extends Controller
                 'finish'     => $item->finish,
                 'condition'  => $item->condition,
                 'language'   => $item->language,
+                'notes'      => $item->notes,
                 'price'      => $item->unitPrice(),
                 'card'       => $item->card->only(['id', 'set_code', 'collector_number']),
                 'collection' => $item->collection->only(['id', 'name']),

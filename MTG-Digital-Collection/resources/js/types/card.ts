@@ -16,7 +16,9 @@ export type CardFilters = {
     rarity: string;
     type: string;
     format: string;
-        artist: string;
+    artist: string;
+    owned: string;
+
 };
 
 export type CardSort = "number" | "name" | "newest" | "price" | "mana";

@@ -20,7 +20,13 @@ final class CardSummary
 
     public static function fromModel(Card $card): array
     {
-        return self::fromScryfall([
+        return self::fromScryfall(self::data($card));
+    }
+
+    /** A card from our database, shaped like Scryfall's answer. */
+    public static function data(Card $card): array
+    {
+        return [
             ...$card->only([
                 'id',
                 'oracle_id',
@@ -38,7 +44,7 @@ final class CardSummary
             ]),
             'set'         => $card->set_code,
             'released_at' => $card->released_at?->toDateString(),
-        ]);
+        ];
     }
 
     public static function fromScryfall(array $card, array $setIcons = []): array

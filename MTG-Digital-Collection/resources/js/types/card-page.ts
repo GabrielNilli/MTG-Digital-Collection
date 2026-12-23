@@ -26,6 +26,7 @@ export type CardCopy = {
     finish: CardFinish;
     condition: string;
     language: string;
+    notes: string | null;
     price: number | null;
     card: {
         id: string;

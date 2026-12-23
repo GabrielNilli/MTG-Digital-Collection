@@ -76,6 +76,22 @@ function add(card: CardSummary) {
     ]);
 }
 
+/** Adds the cards not in the cart yet, one copy each: the others stay as they are. */
+function addMany(cards: CardSummary[]) {
+    const ids = new Set(getItems().map((item) => item.card.id));
+
+    setItems([
+        ...getItems(),
+        ...cards
+            .filter((card) => !ids.has(card.id))
+            .map((card) => ({
+                card,
+                finish: card.finishes[0] ?? "nonfoil",
+                quantity: 1,
+            })),
+    ]);
+}
+
 function update(cardId: string, changes: Partial<Omit<CartItem, "card">>) {
     setItems(
         getItems().map((item) =>
@@ -88,6 +104,10 @@ function remove(cardId: string) {
     setItems(getItems().filter((item) => item.card.id !== cardId));
 }
 
+function removeMany(cardIds: string[]) {
+    setItems(getItems().filter((item) => !cardIds.includes(item.card.id)));
+}
+
 function clear() {
     setItems([]);
 }
@@ -98,5 +118,13 @@ function clear() {
 export function useCart() {
     const current = useSyncExternalStore(subscribe, getItems, () => EMPTY);
 
-    return { items: current, add, update, remove, clear };
+    return {
+        items: current,
+        add,
+        addMany,
+        update,
+        remove,
+        removeMany,
+        clear,
+    };
 }

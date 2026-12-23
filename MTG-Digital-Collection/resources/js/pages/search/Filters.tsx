@@ -24,6 +24,7 @@ const NO_FILTERS: CardFilters = {
     type: "",
     format: "",
     artist: "",
+    owned: "",
 };
 
 const COLORS = [
@@ -75,6 +76,11 @@ const SORTS: { value: CardSort; label: string }[] = [
     { value: "newest", label: "Sort: Newest" },
     { value: "price", label: "Sort: Price" },
     { value: "mana", label: "Sort: Mana value" },
+];
+
+const OWNERSHIP = [
+    { value: "yes", label: "Owned" },
+    { value: "no", label: "Not owned" },
 ];
 
 const SELECT_CLASS =
@@ -190,6 +196,7 @@ export default function Filters({
                     type: next.type || undefined,
                     format: next.format || undefined,
                     artist: next.artist || undefined,
+                    owned: next.owned || undefined,
                     sort: nextOrder === "number" ? undefined : nextOrder,
                     page: undefined,
                 },
@@ -311,6 +318,12 @@ export default function Filters({
                             onChange={(format) => apply({ format })}
                         />
                     )}
+                    <FilterSelect
+                        label="Owned or not"
+                        value={values.owned}
+                        options={OWNERSHIP}
+                        onChange={(owned) => apply({ owned })}
+                    />
                 </div>
             </div>
 

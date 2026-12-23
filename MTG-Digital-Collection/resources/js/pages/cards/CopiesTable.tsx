@@ -159,6 +159,7 @@ export default function CopiesTable({ copies, card }: CopiesTableProps) {
                                         : "-"}
                                 </td>
                                 <td className="px-4 py-2 text-right">
+                                    {" "}
                                     {!isThisPrinting && (
                                         <Button
                                             variant="link"

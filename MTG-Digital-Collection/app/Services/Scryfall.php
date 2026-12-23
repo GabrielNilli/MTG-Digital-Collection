@@ -7,6 +7,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Closure;
 
 class Scryfall
 {
@@ -122,8 +123,11 @@ class Scryfall
         );
     }
 
-    public function searchPage(string $query, int $page, array $options = []): array
+    public function searchPage(string $query, int $page, array $options = [], ?Closure $keep = null): array
     {
+        if ($keep) {
+            return $this->searchPageKeeping($query, $page, $options, $keep);
+        }
         $offset  = ($page - 1) * self::PER_PAGE;
         $apiPage = intdiv($offset, self::API_PAGE_SIZE) + 1;
         $skip    = $offset % self::API_PAGE_SIZE;
@@ -145,23 +149,23 @@ class Scryfall
         ];
     }
 
-    public function searchByName(string $query, int $page, string $filters = '', array $options = []): array
+    public function searchByName(string $query, int $page, string $filters = '', array $options = [], ?Closure $keep = null): array
     {
         // Physical collection: leave out cards that exist only on Arena or MTGO
         $filters = trim("{$filters} game:paper");
 
-        $result = $this->searchNames($query, $page, $filters, $options);
+        $result = $this->searchNames($query, $page, $filters, $options, '', $keep);
 
         // No English name matches: look for the Italian names, then show the English cards
         if ($result['total_cards'] === 0 && $query !== '' && ! str_contains($query, 'lang:')) {
-            $result = $this->searchNames($query, $page, $filters, $options, 'lang:it');
+            $result = $this->searchNames($query, $page, $filters, $options, 'lang:it', $keep);
             $result['data'] = $this->englishPrintings($result['data']);
         }
 
         return $result;
     }
 
-    private function searchNames(string $query, int $page, string $filters, array $options, string $language = ''): array
+    private function searchNames(string $query, int $page, string $filters, array $options, string $language = '', ?Closure $keep = null): array
     {
         $name = $this->nameFilter($query);
 
@@ -172,7 +176,40 @@ class Scryfall
 
         $filters = trim("{$filters} {$language}");
 
-        return $this->searchPage($name !== '' ? "({$name}) {$filters}" : $filters, $page, $options);
+        return $this->searchPage($name !== '' ? "({$name}) {$filters}" : $filters, $page, $options, $keep);
+    }
+
+    /** A page of only the cards $keep accepts: the pages before it are read again, from the cache, to skip theirs. */
+    private function searchPageKeeping(string $query, int $page, array $options, Closure $keep): array
+    {
+        $skip    = ($page - 1) * self::PER_PAGE;
+        $cards   = [];
+        $dropped = 0;
+        $apiPage = 1;
+
+        do {
+            $result = $this->search($query, $apiPage++, $options);
+
+            foreach ($result['data'] as $card) {
+                if (! $keep($card)) {
+                    $dropped++;
+                } elseif ($skip > 0) {
+                    $skip--;
+                } elseif (count($cards) < self::PER_PAGE) {
+                    $cards[] = $card;
+                }
+            }
+        } while ($result['has_more'] && count($cards) < self::PER_PAGE && $apiPage <= 60);
+
+        return [
+            'data'        => $cards,
+            'has_more'    => $result['has_more'],
+            // All of Scryfall's results: the caller takes away the ones left out
+            'total_cards' => $result['total_cards'],
+            'dropped'     => $dropped,
+            // Every page was read: $dropped counts all of the ones left out
+            'complete'    => ! $result['has_more'],
+        ];
     }
 
     /** The English printing of each card: the same set and number, or else any printing of that card. */

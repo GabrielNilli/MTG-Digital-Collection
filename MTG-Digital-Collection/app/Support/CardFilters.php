@@ -51,6 +51,7 @@ final class CardFilters
             'type'   => $type,
             'format' => self::pick($request, 'format', self::FORMATS),
             'artist' => $artist,
+            'owned'  => self::pick($request, 'owned', ['yes', 'no']),
         ];
     }
 

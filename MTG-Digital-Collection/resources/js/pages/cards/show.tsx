@@ -17,6 +17,7 @@ import AddCopy from "./AddCopy";
 import CardText from "./CardText";
 import CopiesTable from "./CopiesTable";
 import Printings from "./Printings";
+import EditCopy from "./EditCopy";
 
 // =================================
 //  TYPES
@@ -140,7 +141,7 @@ export default function CardShow({
                         )}
                     </div>
 
-                    <div className="flex shrink-0 gap-2">
+                    <div className="flex shrink-0 flex-wrap gap-2">
                         <Button
                             variant="outline"
                             className="cursor-pointer"
@@ -149,6 +150,11 @@ export default function CardShow({
                             <ShoppingCart />
                             {inCart ? `In cart (${inCart})` : "Add to cart"}
                         </Button>
+                        <EditCopy
+                            copies={copies}
+                            card={card}
+                            printings={printings ?? []}
+                        />
                         <AddCopy
                             card={card}
                             binderId={binderId ?? undefined}
