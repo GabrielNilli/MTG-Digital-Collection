@@ -6,6 +6,7 @@ import {
     type CardSort,
     type CardSummary,
     type SetOption,
+    type BasicLandOptions,
 } from "@/types";
 
 import Header from "../components/general/Header";
@@ -29,6 +30,7 @@ type Props = {
     filters: CardFilters;
     sort: CardSort;
     sets: SetOption[];
+    basicLands: BasicLandOptions | null;
 };
 
 // =================================
@@ -45,6 +47,7 @@ export default function SearchIndex({
     filters,
     sort,
     sets,
+    basicLands,
 }: Props) {
     // =================================
     //  CONSTS
@@ -66,6 +69,7 @@ export default function SearchIndex({
                             filters={filters}
                             sort={sort}
                             sets={sets}
+                            basicLands={basicLands}
                             query={query}
                             total={total}
                             hasSearch={hasSearch}

@@ -16,12 +16,9 @@ import { type BinderSlot } from "@/types";
 // =================================
 type PocketProps = {
     slot?: BinderSlot;
-    // Its number on the page, from 1
     number: number;
     label: string;
-    // The card being moved, if there is one
     moving: BinderSlot | null;
-    // Empty pocket: choose a card. Full: open it. While moving: move here
     onSelect: () => void;
     onMove: () => void;
 };
@@ -43,7 +40,6 @@ export default function Pocket({
     const [processing, setProcessing] = useState(false);
     const isMoving = slot !== undefined && moving?.id === slot.id;
 
-    // 1 -> "01", like the numbers printed on binder pages
     const pocket = String(number).padStart(2, "0");
 
     // =================================
@@ -78,7 +74,7 @@ export default function Pocket({
                 }
                 onClick={onSelect}
                 className={cn(
-                    "flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed bg-card/50 text-muted-foreground hover:bg-accent",
+                    "@container flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed bg-card/50 text-muted-foreground hover:bg-accent",
                     moving && "border-primary text-primary",
                 )}
             >
@@ -87,10 +83,13 @@ export default function Pocket({
                 ) : (
                     <CirclePlus className="size-5" />
                 )}
-                <span className="text-xs">
+                <span className="hidden text-xs @[6rem]:inline">
                     {moving ? "Move here" : "Add card"}
                 </span>
-                <span className="font-mono text-[10px]">Pocket #{pocket}</span>
+                <span className="font-mono text-[10px]">
+                    <span className="hidden @[6rem]:inline">Pocket </span>#
+                    {pocket}
+                </span>
             </button>
         );
     }
@@ -101,7 +100,7 @@ export default function Pocket({
     return (
         <div
             className={cn(
-                "flex aspect-[4/5] flex-col overflow-hidden rounded-md border bg-card",
+                "@container flex aspect-[4/5] flex-col overflow-hidden rounded-md border bg-card",
                 !slot.is_owned && "opacity-50",
                 isMoving && "ring-2 ring-primary",
             )}
@@ -124,7 +123,7 @@ export default function Pocket({
                     )}
                 </div>
 
-                <div className="w-full space-y-0.5 px-2 py-1.5">
+                <div className="hidden w-full space-y-0.5 px-2 py-1.5 @[6rem]:block">
                     <div className="flex items-center justify-between gap-1 font-mono text-[10px] text-muted-foreground uppercase">
                         <span className="truncate">
                             #{pocket} · {card.set_code}
@@ -148,8 +147,8 @@ export default function Pocket({
                 </div>
             </button>
 
-            <div className="flex h-8 items-center justify-between gap-1 border-t px-2">
-                <span className="font-mono text-xs">
+            <div className="flex h-6 items-center justify-center gap-1 border-t @[6rem]:h-8 @[6rem]:justify-between @[6rem]:px-2">
+                <span className="hidden font-mono text-xs @[6rem]:inline">
                     {slot.price !== null ? `€${slot.price.toFixed(2)}` : "-"}
                 </span>
 
@@ -158,7 +157,7 @@ export default function Pocket({
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="size-6 cursor-pointer"
+                            className="size-5 cursor-pointer @[3.5rem]:size-6"
                             aria-label={`Move ${card.name}, ${label}`}
                             disabled={processing}
                             onClick={onMove}
@@ -168,7 +167,7 @@ export default function Pocket({
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="size-6 cursor-pointer"
+                            className="size-5 cursor-pointer @[3.5rem]:size-6"
                             aria-label={`Take ${card.name} out, ${label}`}
                             disabled={processing}
                             onClick={() => takeOut(slot.id)}

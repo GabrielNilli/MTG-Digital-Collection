@@ -7,8 +7,12 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { search } from "@/routes";
-import { type CardFilters, type CardSort, type SetOption } from "@/types";
-
+import {
+    type BasicLandOptions,
+    type CardFilters,
+    type CardSort,
+    type SetOption,
+} from "@/types";
 // =================================
 //  CONFIG
 // =================================
@@ -19,6 +23,7 @@ const NO_FILTERS: CardFilters = {
     rarity: "",
     type: "",
     format: "",
+    artist: "",
 };
 
 const COLORS = [
@@ -51,6 +56,7 @@ const TYPES = [
     { value: "planeswalker", label: "Planeswalker" },
     { value: "battle", label: "Battle" },
     { value: "land", label: "Land" },
+    { value: "basic", label: "Basic land" },
 ];
 
 const FORMATS = [
@@ -135,9 +141,9 @@ type FiltersProps = {
     filters: CardFilters;
     sort: CardSort;
     sets: SetOption[];
+    basicLands: BasicLandOptions | null;
     query: string;
     total: number;
-    // False until there is a name or a filter to search for
     hasSearch: boolean;
 };
 
@@ -145,6 +151,7 @@ export default function Filters({
     filters,
     sort,
     sets,
+    basicLands,
     query,
     total,
     hasSearch,
@@ -157,6 +164,9 @@ export default function Filters({
     const [order, setOrder] = useState(sort);
 
     const hasFilters = Object.values(values).some((value) => value !== "");
+
+    const isBasic = values.type === "basic";
+    const setOptions = isBasic && basicLands ? basicLands.sets : sets;
 
     const summary = !hasSearch
         ? "Type a name or choose a filter."
@@ -179,11 +189,21 @@ export default function Filters({
                     rarity: next.rarity || undefined,
                     type: next.type || undefined,
                     format: next.format || undefined,
+                    artist: next.artist || undefined,
                     sort: nextOrder === "number" ? undefined : nextOrder,
                     page: undefined,
                 },
             }),
             { preserveState: true },
+        );
+    }
+
+    function changeType(type: string) {
+        // Basic lands have their own filters: the ones that don't apply go away
+        apply(
+            type === "basic"
+                ? { type, cost: "", rarity: "", format: "" }
+                : { type, artist: "" },
         );
     }
 
@@ -244,38 +264,53 @@ export default function Filters({
 
                 <div className="flex flex-wrap gap-2">
                     <FilterSelect
-                        label="All sets"
+                        label={isBasic ? "All editions" : "All sets"}
                         value={values.set}
-                        options={sets.map((set) => ({
+                        options={setOptions.map((set) => ({
                             value: set.code,
                             label: `${set.name} (${set.code.toUpperCase()})`,
                         }))}
                         onChange={(set) => apply({ set })}
                     />
-                    <FilterSelect
-                        label="Any mana value"
-                        value={values.cost}
-                        options={COSTS}
-                        onChange={(cost) => apply({ cost })}
-                    />
-                    <FilterSelect
-                        label="All rarities"
-                        value={values.rarity}
-                        options={RARITIES}
-                        onChange={(rarity) => apply({ rarity })}
-                    />
+                    {isBasic ? (
+                        <FilterSelect
+                            label="All artists"
+                            value={values.artist}
+                            options={(basicLands?.artists ?? []).map(
+                                (artist) => ({ value: artist, label: artist }),
+                            )}
+                            onChange={(artist) => apply({ artist })}
+                        />
+                    ) : (
+                        <>
+                            <FilterSelect
+                                label="Any mana value"
+                                value={values.cost}
+                                options={COSTS}
+                                onChange={(cost) => apply({ cost })}
+                            />
+                            <FilterSelect
+                                label="All rarities"
+                                value={values.rarity}
+                                options={RARITIES}
+                                onChange={(rarity) => apply({ rarity })}
+                            />
+                        </>
+                    )}
                     <FilterSelect
                         label="All types"
                         value={values.type}
                         options={TYPES}
-                        onChange={(type) => apply({ type })}
+                        onChange={changeType}
                     />
-                    <FilterSelect
-                        label="Any format"
-                        value={values.format}
-                        options={FORMATS}
-                        onChange={(format) => apply({ format })}
-                    />
+                    {!isBasic && (
+                        <FilterSelect
+                            label="Any format"
+                            value={values.format}
+                            options={FORMATS}
+                            onChange={(format) => apply({ format })}
+                        />
+                    )}
                 </div>
             </div>
 

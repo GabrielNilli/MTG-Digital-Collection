@@ -18,6 +18,7 @@ final class CardFilters
         'planeswalker',
         'battle',
         'land',
+        'basic',
     ];
 
     private const FORMATS  = [
@@ -35,19 +36,27 @@ final class CardFilters
         $set    = $request->string('set')->lower()->toString();
         $colors = str_split($request->string('colors')->upper()->toString());
 
+        $type   = self::pick($request, 'type', self::TYPES);
+
+        // Only basic lands have their own artist filter
+        $artist = $type === 'basic'
+            ? $request->string('artist')->replace('"', '')->trim()->limit(100, '')->toString()
+            : '';
+
         return [
             'set'    => preg_match('/^[a-z0-9_]{2,20}$/', $set) ? $set : '',
             'colors' => implode('', array_intersect(self::COLORS, $colors)),
             'cost'   => self::pick($request, 'cost', self::COSTS),
             'rarity' => self::pick($request, 'rarity', self::RARITIES),
-            'type'   => self::pick($request, 'type', self::TYPES),
+            'type'   => $type,
             'format' => self::pick($request, 'format', self::FORMATS),
+            'artist' => $artist,
         ];
     }
 
     public static function toScryfall(array $filters): string
     {
-        ['set' => $set, 'colors' => $colors, 'cost' => $cost, 'rarity' => $rarity, 'type' => $type, 'format' => $format] = $filters;
+        ['set' => $set, 'colors' => $colors, 'cost' => $cost, 'rarity' => $rarity, 'type' => $type, 'format' => $format, 'artist' => $artist] = $filters;
 
         return implode(' ', array_filter([
             $set !== '' ? "set:{$set}" : null,
@@ -56,6 +65,7 @@ final class CardFilters
             $rarity !== '' ? "rarity:{$rarity}" : null,
             $type !== '' ? "type:{$type}" : null,
             $format !== '' ? "format:{$format}" : null,
+            $artist !== '' ? "artist:\"{$artist}\"" : null,
         ]));
     }
 

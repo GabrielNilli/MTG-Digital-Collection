@@ -52,7 +52,10 @@ export default function CardList({
                 <ResultCard
                     key={card.id}
                     card={card}
-                    owned={card.oracle_id ? (owned[card.oracle_id] ?? 0) : 0}
+                    owned={
+                        owned[card.id] ??
+                        (card.oracle_id ? (owned[card.oracle_id] ?? 0) : 0)
+                    }
                     inCart={
                         items.find((item) => item.card.id === card.id)
                             ?.quantity ?? 0

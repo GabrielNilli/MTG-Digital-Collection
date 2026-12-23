@@ -16,6 +16,7 @@ export type CardFilters = {
     rarity: string;
     type: string;
     format: string;
+        artist: string;
 };
 
 export type CardSort = "number" | "name" | "newest" | "price" | "mana";
@@ -49,4 +50,9 @@ export type CardSummary = {
 
     price_eur: string | null;
     price_eur_foil: string | null;
+};
+
+export type BasicLandOptions = {
+    artists: string[];
+    sets: SetOption[];
 };

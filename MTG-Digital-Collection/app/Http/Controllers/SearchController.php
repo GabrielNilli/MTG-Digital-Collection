@@ -23,6 +23,8 @@ class SearchController extends Controller
         'mana'   => ['order' => 'cmc', 'dir' => 'asc'],
     ];
 
+    private const SUGGESTIONS = 8;
+
     public function __construct(private Scryfall $scryfall) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -45,6 +47,10 @@ class SearchController extends Controller
             return to_route('search', ['set' => $set]);
         }
 
+        // Basic lands are all the same card: show every artwork instead
+        $basic   = $filters['type'] === 'basic';
+        $options = self::SORTS[$sort] + ($basic ? ['unique' => 'art'] : []);
+
         $result = ['data' => [], 'has_more' => false, 'total_cards' => 0];
         $error  = null;
 
@@ -54,7 +60,7 @@ class SearchController extends Controller
                 : $query;
 
             try {
-                $result = $this->scryfall->searchByName($term, $page, $filterTerm, self::SORTS[$sort]);
+                $result = $this->scryfall->searchByName($term, $page, $filterTerm, $options);
             } catch (RequestException $e) {
                 if (! in_array($e->response->status(), [400, 422])) {
                     throw $e;
@@ -65,13 +71,17 @@ class SearchController extends Controller
 
         $cards = CardSummary::collection($result['data']);
 
-        // How many copies of each card the user owns, in any version
+        // How many copies of each card the user owns: in any version, or of that very printing for basic lands
         $owned = $request->user()->collectionCards()
             ->where('is_owned', true)
-            ->whereHas('card', fn($query) => $query->whereIn('oracle_id', array_filter(array_column($cards, 'oracle_id'))))
+            ->when(
+                $basic,
+                fn($query) => $query->whereIn('card_id', array_column($cards, 'id')),
+                fn($query) => $query->whereHas('card', fn($query) => $query->whereIn('oracle_id', array_filter(array_column($cards, 'oracle_id'))))
+            )
             ->with('card:id,oracle_id')
             ->get()
-            ->groupBy('card.oracle_id')
+            ->groupBy($basic ? 'card_id' : 'card.oracle_id')
             ->map(fn($items) => (int) $items->sum('quantity'));
 
         return Inertia::render('search/index', [
@@ -92,6 +102,8 @@ class SearchController extends Controller
             'collections' => $request->user()->collections()
                 ->orderBy('name')
                 ->get(['id', 'name']),
+            // The artists and sets of the basic lands, when they are the ones searched
+            'basicLands' => $basic ? $this->scryfall->basicLands() : null,
             'binders' => $request->user()->binders()
                 ->orderBy('name')
                 ->get(['id', 'name']),
@@ -109,8 +121,21 @@ class SearchController extends Controller
         $sets = Set::matching($text)->limit(3)->get()
             ->map(fn(Set $set) => ['name' => $set->name, 'set' => $set->code]);
 
-        $cards = collect($this->scryfall->autocomplete($text))
-            ->map(fn(string $name) => ['name' => $name, 'set' => null]);
+        $english = $this->scryfall->autocomplete($text);
+        $italian = array_values(array_filter(
+            $this->scryfall->autocompleteItalian($text),
+            fn(array $suggestion) => ! in_array($suggestion['name'], $english, true)
+        ));
+
+        // Both languages fit: the Italian names take up to half of the room
+        $room    = self::SUGGESTIONS - $sets->count();
+        $italian = array_slice($italian, 0, max(intdiv($room, 2), $room - count($english)));
+        $english = array_slice($english, 0, $room - count($italian));
+
+        $cards = [
+            ...array_map(fn(string $name) => ['name' => $name, 'set' => null], $english),
+            ...array_map(fn(array $suggestion) => [...$suggestion, 'set' => null], $italian),
+        ];
 
         return response()->json([...$sets, ...$cards]);
     }

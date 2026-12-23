@@ -152,7 +152,14 @@ export default function SearchBar({
                                     index === activeIndex && "bg-accent",
                                 )}
                             >
-                                {suggestion.name}
+                                <span className="truncate">
+                                    {suggestion.name}
+                                </span>
+                                {suggestion.english && (
+                                    <span className="truncate text-xs text-muted-foreground">
+                                        {suggestion.english}
+                                    </span>
+                                )}
                                 {suggestion.set && (
                                     <span className="shrink-0 text-xs text-muted-foreground">
                                         Set {suggestion.set.toUpperCase()}

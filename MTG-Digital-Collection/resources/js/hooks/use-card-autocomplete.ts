@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { autocomplete } from "@/routes/search";
 
-// A card, or a set when `set` holds its code
 export type Suggestion = {
     name: string;
     set: string | null;
+    english?: string;
 };
 
 const MIN_LENGTH = 2;
