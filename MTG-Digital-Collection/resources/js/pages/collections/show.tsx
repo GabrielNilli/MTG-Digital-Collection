@@ -188,8 +188,11 @@ export default function CollectionShow({
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-end justify-between gap-x-4 border-b">
-                    <nav aria-label="Show" className="flex gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:border-b">
+                    <nav
+                        aria-label="Show"
+                        className="flex gap-4 border-b sm:border-b-0"
+                    >
                         {FILTERS.map(({ value, label }) => (
                             <Link
                                 key={value}
@@ -221,7 +224,7 @@ export default function CollectionShow({
                                 { preserveScroll: true },
                             )
                         }
-                        className="mb-2 h-8 cursor-pointer rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                        className="h-8 cursor-pointer self-end rounded-md border border-input bg-background px-2 text-xs text-foreground sm:mb-2"
                     >
                         {SORTS.map((option) => (
                             <option key={option.value} value={option.value}>
