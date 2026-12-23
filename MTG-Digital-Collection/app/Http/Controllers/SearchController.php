@@ -47,9 +47,11 @@ class SearchController extends Controller
             return to_route('search', ['set' => $set]);
         }
 
-        // Basic lands are all the same card: show every artwork instead
+        // Basic lands are all the same card: show every artwork instead.
+        // In a set, every printing: one card can have more numbers there (borderless, showcase...)
         $basic   = $filters['type'] === 'basic';
-        $options = self::SORTS[$sort] + ($basic ? ['unique' => 'art'] : []);
+        $unique  = $basic ? 'art' : ($filters['set'] !== '' ? 'prints' : null);
+        $options = self::SORTS[$sort] + ($unique ? ['unique' => $unique] : []);
 
         $result = ['data' => [], 'has_more' => false, 'total_cards' => 0];
         $error  = null;
@@ -71,24 +73,40 @@ class SearchController extends Controller
 
         $cards = CardSummary::collection($result['data']);
 
-        // How many copies of each card the user owns: in any version, or of that very printing for basic lands
-        $owned = $request->user()->collectionCards()
+        // The user's copies of these cards, in any printing
+        $copies = $request->user()->collectionCards()
             ->where('is_owned', true)
-            ->when(
-                $basic,
-                fn($query) => $query->whereIn('card_id', array_column($cards, 'id')),
-                fn($query) => $query->whereHas('card', fn($query) => $query->whereIn('oracle_id', array_filter(array_column($cards, 'oracle_id'))))
-            )
-            ->with('card:id,oracle_id')
-            ->get()
-            ->groupBy($basic ? 'card_id' : 'card.oracle_id')
+            ->whereHas('card', fn($query) => $query->whereIn('oracle_id', array_filter(array_column($cards, 'oracle_id'))))
+            ->with('card:id,oracle_id,set_code,collector_number')
+            ->get();
+
+        // In a set and among basic lands each printing counts on its own, elsewhere any printing does
+        $byPrinting = $basic || $filters['set'] !== '';
+
+        $owned = $copies
+            ->groupBy($byPrinting ? 'card_id' : 'card.oracle_id')
             ->map(fn($items) => (int) $items->sum('quantity'));
+
+        // In a set, for the printings the user lacks: where their reprints of that card are
+        $ownedIn = $filters['set'] === '' || $basic ? [] : collect($cards)
+            ->reject(fn(array $card) => $owned->has($card['id']))
+            ->mapWithKeys(fn(array $card) => [
+                $card['id'] => $copies
+                    ->filter(fn($copy) => $copy->card->oracle_id === $card['oracle_id'])
+                    ->map(fn($copy) => strtoupper($copy->card->set_code) . " #{$copy->card->collector_number}")
+                    ->unique()
+                    ->values()
+                    ->all(),
+            ])
+            ->filter()
+            ->all();
 
         return Inertia::render('search/index', [
             'query'   => $query,
             'page'    => $page,
             'cards'   => $cards,
             'owned'   => $owned,
+            'ownedIn' => $ownedIn,
             'sort'    => $sort,
             'hasMore' => $result['has_more'],
             'total'   => $result['total_cards'],

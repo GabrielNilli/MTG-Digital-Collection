@@ -60,6 +60,7 @@ export function NavShortcuts() {
                                 <SidebarMenuButton
                                     asChild
                                     size="sm"
+                                    className="pr-10"
                                     isActive={isCurrentUrl(
                                         collectionShow(collection.id),
                                     )}
@@ -102,6 +103,7 @@ export function NavShortcuts() {
                                 <SidebarMenuButton
                                     asChild
                                     size="sm"
+                                    className="pr-10"
                                     isActive={isCurrentUrl(
                                         binderShow(binder.id),
                                     )}

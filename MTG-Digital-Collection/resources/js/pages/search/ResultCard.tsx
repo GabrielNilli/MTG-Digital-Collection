@@ -17,6 +17,7 @@ import RarityBadge from "../components/general/RarityBadge";
 type ResultCardProps = {
     card: CardSummary;
     owned: number;
+    ownedIn: string[];
     inCart: number;
     onAdd: () => void;
 };
@@ -27,6 +28,7 @@ type ResultCardProps = {
 export default function ResultCard({
     card,
     owned,
+    ownedIn,
     inCart,
     onAdd,
 }: ResultCardProps) {
@@ -75,13 +77,18 @@ export default function ResultCard({
             <div className="mt-auto flex items-center justify-between gap-2 border-t px-3 py-2">
                 <div className="min-w-0 font-mono text-xs">
                     <p className="truncate">{cardPrice(card)}</p>
-                    <p
-                        className={
-                            owned > 0 ? "text-success" : "text-muted-foreground"
-                        }
-                    >
-                        {owned > 0 ? `${owned}× owned` : "Not owned"}
-                    </p>
+                    {owned > 0 ? (
+                        <p className="text-success">{owned}× owned</p>
+                    ) : ownedIn.length > 0 ? (
+                        <p
+                            className="truncate text-muted-foreground"
+                            title={`Owned in ${ownedIn.join(", ")}`}
+                        >
+                            Owned in {ownedIn.join(", ")}
+                        </p>
+                    ) : (
+                        <p className="text-muted-foreground">Not owned</p>
+                    )}
                 </div>
 
                 <Button

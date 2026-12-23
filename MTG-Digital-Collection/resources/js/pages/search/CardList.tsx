@@ -13,8 +13,8 @@ type CardListProps = {
     query: string;
     error: string | null;
     cards: CardSummary[];
-    // Copies owned, by oracle id
     owned: Record<string, number>;
+    ownedIn: Record<string, string[]>;
 };
 
 // =================================
@@ -25,6 +25,7 @@ export default function CardList({
     error,
     cards,
     owned,
+    ownedIn,
 }: CardListProps) {
     // =================================
     //  CONSTS
@@ -56,6 +57,7 @@ export default function CardList({
                         owned[card.id] ??
                         (card.oracle_id ? (owned[card.oracle_id] ?? 0) : 0)
                     }
+                    ownedIn={ownedIn[card.id] ?? []}
                     inCart={
                         items.find((item) => item.card.id === card.id)
                             ?.quantity ?? 0

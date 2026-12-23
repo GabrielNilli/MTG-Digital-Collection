@@ -27,6 +27,7 @@ type Props = {
     error: string | null;
     cards: CardSummary[];
     owned: Record<string, number>;
+    ownedIn: Record<string, string[]>;
     filters: CardFilters;
     sort: CardSort;
     sets: SetOption[];
@@ -44,6 +45,7 @@ export default function SearchIndex({
     error,
     cards,
     owned,
+    ownedIn,
     filters,
     sort,
     sets,
@@ -81,6 +83,7 @@ export default function SearchIndex({
                                 error={error}
                                 cards={cards}
                                 owned={owned}
+                                ownedIn={ownedIn}
                             />
                         )}
                     </div>
