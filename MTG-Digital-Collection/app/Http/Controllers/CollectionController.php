@@ -18,6 +18,9 @@ class CollectionController extends Controller
 {
     private const PER_PAGE = 36;
 
+    // How the cards of a collection can be ordered: the first is the default
+    private const SORTS = ['added', 'number', 'name', 'newest', 'price', 'mana'];
+
     private const MISSING = 8;
 
     public function index(Request $request): Response
@@ -86,10 +89,17 @@ class CollectionController extends Controller
             ? $request->query('filter')
             : null;
 
+        $sort = in_array($request->query('sort'), self::SORTS, true)
+            ? $request->query('sort')
+            : self::SORTS[0];
+
+        // The card's own columns are needed to sort: only the copy's ones come back
         $items = $collection->items()
+            ->select('collection_card.*')
+            ->join('cards', 'cards.id', '=', 'collection_card.card_id')
             ->when($filter, fn($query) => $query->where('is_owned', $filter === 'owned'))
+            ->tap(fn($query) => $this->sortItems($query, $sort))
             ->with(['card', 'binderSlots.binder'])
-            ->latest('id')
             ->paginate(self::PER_PAGE);
 
         // The last card of the last page was removed: go back to a page that exists
@@ -98,6 +108,7 @@ class CollectionController extends Controller
                 'id'     => $id,
                 'page'   => $items->lastPage(),
                 'filter' => $filter,
+                'sort'   => $sort === self::SORTS[0] ? null : $sort,
             ]);
         }
 
@@ -111,6 +122,7 @@ class CollectionController extends Controller
         return Inertia::render('collections/show', [
             'collection' => $this->overview($collection, round($value, 2)),
             'filter'     => $filter ?? 'all',
+            'sort'       => $sort,
             'items'      => $items->getCollection()->map(fn(CollectionCard $item) => [
                 'id'        => $item->id,
                 'quantity'  => $item->quantity,
@@ -243,5 +255,27 @@ class CollectionController extends Controller
             'cover_image' => $collection->cover_url,
             'total'       => (int) $collection->items_sum_quantity,
         ];
+    }
+
+
+    /** Orders the copies like the search does; the last added first when two are equal. */
+    private function sortItems($query, string $sort): void
+    {
+        // The price of the copy's own finish, as unitPrice() gives it
+        $price = "case collection_card.finish when 'foil' then cards.price_eur_foil when 'nonfoil' then cards.price_eur end";
+
+        match ($sort) {
+            'number' => $query->orderBy('cards.set_code')
+                ->orderByRaw('cast(cards.collector_number as integer)')
+                ->orderBy('cards.collector_number'),
+            'name'   => $query->orderBy('cards.name'),
+            'newest' => $query->orderByDesc('cards.released_at'),
+            // Cards without a price go last
+            'price'  => $query->orderByRaw("({$price}) is null")->orderByRaw("{$price} desc"),
+            'mana'   => $query->orderBy('cards.cmc'),
+            default  => null,
+        };
+
+        $query->orderByDesc('collection_card.id');
     }
 }

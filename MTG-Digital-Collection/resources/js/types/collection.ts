@@ -46,3 +46,11 @@ export type MissingCard = {
 };
 
 export type CollectionFilter = "all" | "owned" | "missing";
+
+export type CollectionSort =
+    | "added"
+    | "number"
+    | "name"
+    | "newest"
+    | "price"
+    | "mana";

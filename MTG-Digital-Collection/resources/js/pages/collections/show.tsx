@@ -12,6 +12,7 @@ import {
     type CollectionFilter,
     type CollectionItem,
     type CollectionOverview,
+    type CollectionSort,
 } from "@/types";
 
 import Header from "../components/general/Header";
@@ -27,6 +28,7 @@ import ItemCard from "./ItemCard";
 type Props = {
     collection: CollectionOverview;
     filter: CollectionFilter;
+    sort: CollectionSort;
     items: CollectionItem[];
     page: number;
     lastPage: number;
@@ -41,6 +43,15 @@ const FILTERS: { value: CollectionFilter; label: string }[] = [
     { value: "missing", label: "Missing" },
 ];
 
+const SORTS: { value: CollectionSort; label: string }[] = [
+    { value: "added", label: "Sort: Recently added" },
+    { value: "number", label: "Sort: Number" },
+    { value: "name", label: "Sort: Name" },
+    { value: "newest", label: "Sort: Newest" },
+    { value: "price", label: "Sort: Price" },
+    { value: "mana", label: "Sort: Mana value" },
+];
+
 const EMPTY: Record<CollectionFilter, string> = {
     all: "No cards yet: add them with the search.",
     owned: "No owned cards here yet.",
@@ -53,6 +64,7 @@ const EMPTY: Record<CollectionFilter, string> = {
 export default function CollectionShow({
     collection,
     filter,
+    sort,
     items,
     page,
     lastPage,
@@ -73,6 +85,15 @@ export default function CollectionShow({
     // =================================
     //  FUNCTIONS
     // =================================
+    function linkTo(nextFilter: CollectionFilter, nextSort: CollectionSort) {
+        return show(collection.id, {
+            query: {
+                filter: nextFilter === "all" ? undefined : nextFilter,
+                sort: nextSort === "added" ? undefined : nextSort,
+            },
+        });
+    }
+
     function deleteCollection() {
         const message = `Delete "${collection.name}" and its ${total} cards? This can't be undone.`;
 
@@ -167,27 +188,48 @@ export default function CollectionShow({
                     </div>
                 </div>
 
-                <nav aria-label="Show" className="flex gap-4 border-b">
-                    {FILTERS.map(({ value, label }) => (
-                        <Link
-                            key={value}
-                            href={show(collection.id, {
-                                query: {
-                                    filter: value === "all" ? undefined : value,
-                                },
-                            })}
-                            preserveScroll
-                            aria-current={filter === value ? "page" : undefined}
-                            className={cn(
-                                "-mb-px shrink-0 border-b-2 border-transparent pb-2 text-sm text-muted-foreground hover:text-foreground",
-                                filter === value &&
-                                    "border-primary font-medium text-foreground",
-                            )}
-                        >
-                            {label} ({counts[value]})
-                        </Link>
-                    ))}
-                </nav>
+                <div className="flex flex-wrap items-end justify-between gap-x-4 border-b">
+                    <nav aria-label="Show" className="flex gap-4">
+                        {FILTERS.map(({ value, label }) => (
+                            <Link
+                                key={value}
+                                href={linkTo(value, sort)}
+                                preserveScroll
+                                aria-current={
+                                    filter === value ? "page" : undefined
+                                }
+                                className={cn(
+                                    "-mb-px shrink-0 border-b-2 border-transparent pb-2 text-sm text-muted-foreground hover:text-foreground",
+                                    filter === value &&
+                                        "border-primary font-medium text-foreground",
+                                )}
+                            >
+                                {label} ({counts[value]})
+                            </Link>
+                        ))}
+                    </nav>
+
+                    <select
+                        aria-label="Sort"
+                        value={sort}
+                        onChange={(e) =>
+                            router.visit(
+                                linkTo(
+                                    filter,
+                                    e.target.value as CollectionSort,
+                                ),
+                                { preserveScroll: true },
+                            )
+                        }
+                        className="mb-2 h-8 cursor-pointer rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                    >
+                        {SORTS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
 
                 {items.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
