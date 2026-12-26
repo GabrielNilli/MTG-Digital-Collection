@@ -33,6 +33,9 @@ export type CollectionItem = {
 export type CollectionOverview = CollectionSummary & {
     owned: number;
     missing: number;
+    cards: number;
+    owned_cards: number;
+    percent: number;
     value: number;
 };
 

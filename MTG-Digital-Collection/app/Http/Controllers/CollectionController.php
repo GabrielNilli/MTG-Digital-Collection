@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Collection;
 use App\Models\CollectionCard;
 use App\Support\CardSummary;
+use App\Support\CardText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ class CollectionController extends Controller
     private const PER_PAGE = 36;
 
     // How the cards of a collection can be ordered: the first is the default
-    private const SORTS = ['added', 'number', 'name', 'newest', 'price', 'mana'];
+    private const SORTS = ['number', 'added', 'name', 'newest', 'price', 'mana'];
 
     private const MISSING = 8;
 
@@ -93,11 +94,15 @@ class CollectionController extends Controller
             ? $request->query('sort')
             : self::SORTS[0];
 
+        // Only the cards of this collection that match the words
+        $search = $request->string('q')->trim()->limit(CardText::MAX, '')->toString();
+
         // The card's own columns are needed to sort: only the copy's ones come back
         $items = $collection->items()
             ->select('collection_card.*')
             ->join('cards', 'cards.id', '=', 'collection_card.card_id')
             ->when($filter, fn($query) => $query->where('is_owned', $filter === 'owned'))
+            ->when($search !== '', fn($query) => CardText::filter($query, $search))
             ->tap(fn($query) => $this->sortItems($query, $sort))
             ->with(['card', 'binderSlots.binder'])
             ->paginate(self::PER_PAGE);
@@ -109,6 +114,7 @@ class CollectionController extends Controller
                 'page'   => $items->lastPage(),
                 'filter' => $filter,
                 'sort'   => $sort === self::SORTS[0] ? null : $sort,
+                'q'      => $search === '' ? null : $search,
             ]);
         }
 
@@ -123,6 +129,7 @@ class CollectionController extends Controller
             'collection' => $this->overview($collection, round($value, 2)),
             'filter'     => $filter ?? 'all',
             'sort'       => $sort,
+            'search'     => $search,
             'items'      => $items->getCollection()->map(fn(CollectionCard $item) => [
                 'id'        => $item->id,
                 'quantity'  => $item->quantity,
@@ -237,6 +244,10 @@ class CollectionController extends Controller
             ...$this->summary($collection),
             'owned'   => (int) $collection->owned_copies,
             'missing' => (int) $collection->missing_copies,
+            // Different cards: what the completion is measured on
+            'cards'       => (int) $collection->cards_count,
+            'owned_cards' => (int) $collection->owned_cards_count,
+            'percent'     => $collection->completion(),
             'value'   => $value,
         ];
     }

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class Collection extends Model
 {
@@ -77,13 +78,30 @@ class Collection extends Model
         ];
     }
 
-    /** Adds owned_copies and missing_copies: how many copies are owned and how many are still missing. */
+    /**
+     * Adds owned_copies and missing_copies: how many copies are owned and how many are still missing.
+     * Adds cards_count and owned_cards_count too: how many different cards there are and how many of them are owned.
+     */
     #[Scope]
     protected function withProgress(Builder $query): void
     {
         $query
             ->withSum(['items as owned_copies' => fn($items) => $items->where('is_owned', true)], 'quantity')
-            ->withSum(['items as missing_copies' => fn($items) => $items->where('is_owned', false)], 'quantity');
+            ->withSum(['items as missing_copies' => fn($items) => $items->where('is_owned', false)], 'quantity')
+            ->withCount([
+                'items as cards_count' => fn($items) => $items->select(DB::raw('count(distinct card_id)')),
+                'items as owned_cards_count' => fn($items) => $items
+                    ->where('is_owned', true)
+                    ->select(DB::raw('count(distinct card_id)')),
+            ]);
+    }
+
+    /** How complete the collection is, by different cards: rounded down, 100 only when none is missing. Needs withProgress. */
+    public function completion(): int
+    {
+        $cards = (int) $this->cards_count;
+
+        return $cards > 0 ? intdiv((int) $this->owned_cards_count * 100, $cards) : 0;
     }
 
     public function user(): BelongsTo

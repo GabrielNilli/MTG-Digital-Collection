@@ -40,3 +40,11 @@ export type BinderTab = {
     name: string;
     color: string | null;
 };
+
+export type BinderMatch = {
+    id: number;
+    page: number;
+    name: string;
+    set: string;
+    number: string;
+};

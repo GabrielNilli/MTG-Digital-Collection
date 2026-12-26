@@ -16,6 +16,7 @@ import {
 } from "@/types";
 
 import Header from "../components/general/Header";
+import LocalSearch from "../components/general/LocalSearch";
 import ProgressBar from "../components/general/ProgressBar";
 import Pagination from "../search/Pagination";
 import CollectionIcon from "./CollectionIcon";
@@ -29,6 +30,7 @@ type Props = {
     collection: CollectionOverview;
     filter: CollectionFilter;
     sort: CollectionSort;
+    search: string;
     items: CollectionItem[];
     page: number;
     lastPage: number;
@@ -44,8 +46,8 @@ const FILTERS: { value: CollectionFilter; label: string }[] = [
 ];
 
 const SORTS: { value: CollectionSort; label: string }[] = [
-    { value: "added", label: "Sort: Recently added" },
     { value: "number", label: "Sort: Number" },
+    { value: "added", label: "Sort: Recently added" },
     { value: "name", label: "Sort: Name" },
     { value: "newest", label: "Sort: Newest" },
     { value: "price", label: "Sort: Price" },
@@ -65,6 +67,7 @@ export default function CollectionShow({
     collection,
     filter,
     sort,
+    search,
     items,
     page,
     lastPage,
@@ -72,9 +75,7 @@ export default function CollectionShow({
     // =================================
     //  CONSTS
     // =================================
-    const { owned, missing, total } = collection;
-
-    const percent = total > 0 ? Math.floor((owned / total) * 100) : 0;
+    const { owned, missing, total, percent } = collection;
 
     const counts: Record<CollectionFilter, number> = {
         all: total,
@@ -85,12 +86,25 @@ export default function CollectionShow({
     // =================================
     //  FUNCTIONS
     // =================================
-    function linkTo(nextFilter: CollectionFilter, nextSort: CollectionSort) {
+    function linkTo(
+        nextFilter: CollectionFilter,
+        nextSort: CollectionSort,
+        nextSearch = search,
+    ) {
         return show(collection.id, {
             query: {
                 filter: nextFilter === "all" ? undefined : nextFilter,
-                sort: nextSort === "added" ? undefined : nextSort,
+                sort: nextSort === "number" ? undefined : nextSort,
+                q: nextSearch || undefined,
             },
+        });
+    }
+
+    function searchFor(query: string) {
+        router.visit(linkTo(filter, sort, query), {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
         });
     }
 
@@ -212,31 +226,41 @@ export default function CollectionShow({
                         ))}
                     </nav>
 
-                    <select
-                        aria-label="Sort"
-                        value={sort}
-                        onChange={(e) =>
-                            router.visit(
-                                linkTo(
-                                    filter,
-                                    e.target.value as CollectionSort,
-                                ),
-                                { preserveScroll: true },
-                            )
-                        }
-                        className="h-8 cursor-pointer self-end rounded-md border border-input bg-background px-2 text-xs text-foreground sm:mb-2"
-                    >
-                        {SORTS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                                {option.label}
-                            </option>
-                        ))}
-                    </select>
+                    <div className="flex items-center gap-2 sm:mb-2">
+                        <LocalSearch
+                            value={search}
+                            placeholder="Search this collection..."
+                            onSearch={searchFor}
+                            className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+                        />
+                        <select
+                            aria-label="Sort"
+                            value={sort}
+                            onChange={(e) =>
+                                router.visit(
+                                    linkTo(
+                                        filter,
+                                        e.target.value as CollectionSort,
+                                    ),
+                                    { preserveScroll: true },
+                                )
+                            }
+                            className="h-8 cursor-pointer rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                        >
+                            {SORTS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
 
                 {items.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        {EMPTY[filter]}
+                        {search
+                            ? `No cards match "${search}" here.`
+                            : EMPTY[filter]}
                     </p>
                 ) : (
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">

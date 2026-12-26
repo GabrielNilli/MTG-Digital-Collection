@@ -7,6 +7,7 @@ use App\Models\BinderCard;
 use App\Models\Card;
 use App\Models\CollectionCard;
 use App\Support\CardSummary;
+use App\Support\CardText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,9 @@ use Inertia\Response;
 class BinderController extends Controller
 {
     private const MAX_CANDIDATES = 30;
+
+    // The most cards found by the binder search that are listed
+    private const MAX_MATCHES = 50;
 
     public function index(Request $request): Response
     {
@@ -40,9 +44,19 @@ class BinderController extends Controller
         $page     = $request->integer('page', 1);
         $lastPage = $binder->lastPage();
 
+        // The cards of this binder that match the words, on any page
+        $search = $request->string('q')->trim()->limit(CardText::MAX, '')->toString();
+
         if ($page < 1 || $page > $lastPage) {
-            return to_route('binders.show', ['id' => $id, 'page' => min(max($page, 1), $lastPage)]);
+            return to_route('binders.show', [
+                'id'   => $id,
+                'page' => min(max($page, 1), $lastPage),
+                'q'    => $search === '' ? null : $search,
+            ]);
         }
+
+        $found = $binder->slots()
+            ->whereHas('collectionCard.card', fn($card) => CardText::filter($card, $search));
 
         // Like a real binder: page 1 alone on the right, then 2-3, 4-5...
         $left  = $page - $page % 2;
@@ -69,6 +83,24 @@ class BinderController extends Controller
             ]),
             'page'     => $page,
             'lastPage' => $lastPage,
+
+            'search'     => $search,
+            'matchCount' => $search === '' ? 0 : $found->count(),
+            // Where they are, page by page
+            'matches'    => $search === '' ? [] : $found
+                ->with('collectionCard.card:id,name,set_code,collector_number')
+                ->orderBy('page')
+                ->orderBy('row')
+                ->orderBy('column')
+                ->limit(self::MAX_MATCHES)
+                ->get()
+                ->map(fn(BinderCard $slot) => [
+                    'id'     => $slot->id,
+                    'page'   => $slot->page,
+                    'name'   => $slot->collectionCard->card->name,
+                    'set'    => $slot->collectionCard->card->set_code,
+                    'number' => $slot->collectionCard->card->collector_number,
+                ]),
 
             // For the "add to collection" form of the card dialog
             'collections' => $request->user()->collections()

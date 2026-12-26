@@ -56,16 +56,10 @@ class HandleInertiaRequests extends Middleware
                     ->withProgress()
                     ->orderBy('name')
                     ->get(['id', 'name', 'icon', 'color'])
-                    ->map(function (Collection $collection) {
-                        $owned = (int) $collection->owned_copies;
-                        $total = $owned + (int) $collection->missing_copies;
-
-                        return [
-                            ...$collection->only(['id', 'name', 'icon', 'color']),
-                            // Rounded down, like the collection pages: 100% only when nothing is missing
-                            'percent' => $total > 0 ? intdiv($owned * 100, $total) : 0,
-                        ];
-                    }),
+                    ->map(fn(Collection $collection) => [
+                        ...$collection->only(['id', 'name', 'icon', 'color']),
+                        'percent' => $collection->completion(),
+                    ]),
                 'binders' => $request->user()->binders()
                     ->withCount('slots')
                     ->orderBy('name')

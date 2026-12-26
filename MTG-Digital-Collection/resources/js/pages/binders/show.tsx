@@ -7,10 +7,12 @@ import { type ReactNode, useState } from "react";
 
 import InputError from "@/components/input-error";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { destroy, show } from "@/routes/binders";
 import { show as cardShow } from "@/routes/cards";
 import { update } from "@/routes/binders/cards";
 import {
+    type BinderMatch,
     type BinderPosition,
     type BinderSlot,
     type BinderSummary,
@@ -18,6 +20,7 @@ import {
 } from "@/types";
 
 import Header from "../components/general/Header";
+import LocalSearch from "../components/general/LocalSearch";
 import BinderPage from "./BinderPage";
 import BinderTabs from "./BinderTabs";
 import CardPicker from "./CardPicker";
@@ -32,6 +35,9 @@ type Props = {
     slots: BinderSlot[];
     page: number;
     lastPage: number;
+    search: string;
+    matches: BinderMatch[];
+    matchCount: number;
     binders: BinderTab[];
 };
 
@@ -50,6 +56,9 @@ export default function BinderShow({
     slots,
     page,
     lastPage,
+    search,
+    matches,
+    matchCount,
     binders,
 }: Props) {
     // =================================
@@ -75,6 +84,9 @@ export default function BinderShow({
     const openPages = [left, right].filter((p) => p >= 1 && p <= lastPage);
     const pockets = openPages.length * binder.rows * binder.columns;
     const value = slots.reduce((sum, slot) => sum + (slot.price ?? 0), 0);
+
+    // The pockets of the open pages to light up
+    const found = new Set(matches.map((match) => match.id));
 
     // =================================
     //  FUNCTIONS
@@ -113,6 +125,19 @@ export default function BinderShow({
         setMoveError(undefined);
     }
 
+    function pageLink(target: number) {
+        return show(binder.id, {
+            query: { page: target, q: search || undefined },
+        });
+    }
+
+    function searchFor(query: string) {
+        router.visit(
+            show(binder.id, { query: { page, q: query || undefined } }),
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    }
+
     function deleteBinder() {
         router.delete(destroy(binder.id));
     }
@@ -132,6 +157,7 @@ export default function BinderShow({
                 binder={binder}
                 page={number}
                 slots={slots.filter((slot) => slot.page === number)}
+                found={found}
                 moving={moving}
                 onSelect={select}
                 onMove={setMoving}
@@ -157,9 +183,7 @@ export default function BinderShow({
         return (
             <Button variant="outline" size="icon" className="size-8" asChild>
                 <Link
-                    href={show(binder.id, {
-                        query: { page: firstPageOf(target) },
-                    })}
+                    href={pageLink(firstPageOf(target))}
                     preserveState
                     preserveScroll
                     aria-label={label}
@@ -231,6 +255,56 @@ export default function BinderShow({
                         </span>
                         {renderArrow(spread + 1, "Next page", <ChevronRight />)}
                     </nav>
+                </div>
+
+                <div className="space-y-2">
+                    <LocalSearch
+                        value={search}
+                        placeholder="Search this binder..."
+                        onSearch={searchFor}
+                        className="w-full sm:max-w-xs"
+                    />
+
+                    {search && (
+                        <div className="rounded-md border bg-card p-3">
+                            <p className="font-mono text-xs text-muted-foreground">
+                                {matchCount === 0
+                                    ? `No cards match "${search}" in this binder.`
+                                    : matchCount > matches.length
+                                      ? `${matchCount} found, the first ${matches.length} listed`
+                                      : `${matchCount} found`}
+                            </p>
+                            {matches.length > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    {matches.map((match) => (
+                                        <Link
+                                            key={match.id}
+                                            href={pageLink(match.page)}
+                                            preserveState
+                                            preserveScroll
+                                            className={cn(
+                                                "flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 text-xs hover:border-primary",
+                                                openPages.includes(
+                                                    match.page,
+                                                ) &&
+                                                    "border-primary bg-primary/5",
+                                            )}
+                                        >
+                                            <span className="shrink-0 font-mono text-muted-foreground">
+                                                p.{match.page}
+                                            </span>
+                                            <span className="truncate">
+                                                {match.name}
+                                            </span>
+                                            <span className="shrink-0 font-mono text-muted-foreground uppercase">
+                                                {match.set} #{match.number}
+                                            </span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 {moving && (

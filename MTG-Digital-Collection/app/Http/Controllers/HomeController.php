@@ -73,7 +73,7 @@ class HomeController extends Controller
 
             // The collections closest to complete
             'progress' => $collections
-                ->filter(fn(Collection $collection) => $collection->missing_copies > 0)
+                ->filter(fn(Collection $collection) => $collection->owned_cards_count < $collection->cards_count)
                 ->map(fn(Collection $collection) => $this->progress($collection))
                 ->sortByDesc('percent')
                 ->take(self::PROGRESS)
@@ -109,17 +109,17 @@ class HomeController extends Controller
 
     private function progress(Collection $collection): array
     {
-        $owned   = (int) $collection->owned_copies;
-        $missing = (int) $collection->missing_copies;
+        // Different cards, not copies
+        $cards = (int) $collection->cards_count;
+        $owned = (int) $collection->owned_cards_count;
 
         return [
             'id'      => $collection->id,
             'name'    => $collection->name,
             'owned'   => $owned,
-            'missing' => $missing,
-            'total'   => $owned + $missing,
-            // Rounded down: 100% only when nothing is missing
-            'percent' => (int) floor($owned / ($owned + $missing) * 100),
+            'missing' => $cards - $owned,
+            'total'   => $cards,
+            'percent' => $collection->completion(),
         ];
     }
 }

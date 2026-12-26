@@ -35,7 +35,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 //  FUNCTIONS
 // =================================
 function isComplete(collection: CollectionOverview) {
-    return collection.owned > 0 && collection.missing === 0;
+    return collection.percent === 100;
 }
 
 function matches(collection: CollectionOverview, filter: Filter) {

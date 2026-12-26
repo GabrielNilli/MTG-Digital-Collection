@@ -24,10 +24,9 @@ export default function CollectionTile({ collection }: CollectionTileProps) {
     // =================================
     //  CONSTS
     // =================================
-    const { owned, missing, total } = collection;
+    const { owned_cards, cards, percent } = collection;
 
-    // Rounded down: 100% only when nothing is missing
-    const percent = total > 0 ? Math.floor((owned / total) * 100) : 0;
+    const missing = cards - owned_cards;
 
     // =================================
     //  RENDER
@@ -78,7 +77,7 @@ export default function CollectionTile({ collection }: CollectionTileProps) {
                 )}
 
                 <p className="mt-auto pt-2 font-mono text-xs text-muted-foreground">
-                    {owned} / {total} cards
+                    {owned_cards} / {cards} cards{" "}
                     {collection.is_public && " · public"}
                 </p>
                 <ProgressBar
@@ -94,7 +93,7 @@ export default function CollectionTile({ collection }: CollectionTileProps) {
                 </span>
                 {missing > 0 ? (
                     <span className="text-primary">{missing} missing</span>
-                ) : total > 0 ? (
+                ) : cards > 0 ? (
                     <span className="text-success">Complete</span>
                 ) : (
                     <span className="text-muted-foreground">Empty</span>

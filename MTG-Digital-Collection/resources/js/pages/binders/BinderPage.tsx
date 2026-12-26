@@ -16,6 +16,7 @@ type BinderPageProps = {
     binder: BinderSummary;
     page: number;
     slots: BinderSlot[];
+    found: Set<number>;
     moving: BinderSlot | null;
     onSelect: (position: BinderPosition, slot?: BinderSlot) => void;
     onMove: (slot: BinderSlot) => void;
@@ -28,6 +29,7 @@ export default function BinderPage({
     binder,
     page,
     slots,
+    found,
     moving,
     onSelect,
     onMove,
@@ -65,6 +67,7 @@ export default function BinderPage({
                         key={number}
                         slot={slot}
                         number={number}
+                        found={slot !== undefined && found.has(slot.id)}
                         label={`page ${page}, row ${row}, column ${column}`}
                         moving={moving}
                         onSelect={() => onSelect({ page, row, column }, slot)}

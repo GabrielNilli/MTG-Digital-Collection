@@ -18,6 +18,7 @@ type PocketProps = {
     slot?: BinderSlot;
     number: number;
     label: string;
+    found: boolean;
     moving: BinderSlot | null;
     onSelect: () => void;
     onMove: () => void;
@@ -30,6 +31,7 @@ export default function Pocket({
     slot,
     number,
     label,
+    found,
     moving,
     onSelect,
     onMove,
@@ -103,6 +105,8 @@ export default function Pocket({
                 "@container flex aspect-[4/5] flex-col overflow-hidden rounded-md border bg-card",
                 !slot.is_owned && "opacity-50",
                 isMoving && "ring-2 ring-primary",
+                found &&
+                    "ring-2 ring-primary ring-offset-2 ring-offset-background",
             )}
         >
             <button
